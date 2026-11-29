@@ -1,0 +1,312 @@
+package io.github.vladnacht.ipzappeur.ui.player
+
+import android.util.Log
+import android.view.KeyEvent
+import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.vladnacht.ipzappeur.AppGraph
+import io.github.vladnacht.ipzappeur.R
+import io.github.vladnacht.ipzappeur.data.epg.EpgCache
+import io.github.vladnacht.ipzappeur.data.model.Account
+import io.github.vladnacht.ipzappeur.data.model.CAT_ALL
+import io.github.vladnacht.ipzappeur.data.model.Channel
+import io.github.vladnacht.ipzappeur.data.model.NowNext
+import io.github.vladnacht.ipzappeur.data.model.StreamFormat
+import io.github.vladnacht.ipzappeur.player.NumberEntry
+import io.github.vladnacht.ipzappeur.player.PlaybackState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class Overlay { None, ChannelList, ExitConfirm }
+
+data class ToastMessage(@StringRes val text: Int, val number: Int? = null)
+
+data class PlayerUi(
+    val loading: Boolean = true,
+    val channel: Channel? = null,
+    val playback: PlaybackState = PlaybackState.Idle,
+    val overlay: Overlay = Overlay.None,
+    val infoBar: Boolean = false,
+    val pendingDigits: String? = null,
+    val nowNext: NowNext? = null,
+    val isFavorite: Boolean = false,
+    val zapCategoryId: String = CAT_ALL,
+    val zapCategoryName: String = "",
+    val zapCount: Int = 0,
+    val toast: ToastMessage? = null,
+) {
+    /** The interruption card is on screen and owns the remote. */
+    val broken: Boolean get() = playback is PlaybackState.Reconnecting || playback is PlaybackState.Failed
+}
+
+class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
+    private val prefs = graph.prefs
+    private val repo = graph.repo
+    private val controller = graph.player
+
+    private val _ui = MutableStateFlow(PlayerUi())
+    val ui: StateFlow<PlayerUi> = _ui
+
+    val favorites: StateFlow<Set<String>> = prefs.favorites.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+    private val format = prefs.streamFormat.stateIn(viewModelScope, SharingStarted.Eagerly, StreamFormat.AUTO)
+
+    private var account: Account? = null
+    private var epg: EpgCache? = null
+    private var zapList: List<Channel> = emptyList()
+    private var zapIndex = -1
+    private val numberEntry = NumberEntry()
+    private var inBackground = false
+
+    private var infoJob: Job? = null
+    private var digitsJob: Job? = null
+    private var toastJob: Job? = null
+    private var tuneJob: Job? = null
+    private var epgJob: Job? = null
+
+    init {
+        // The account drives everything: logging out stops playback, logging in starts it.
+        viewModelScope.launch { prefs.account.collectLatest { onAccount(it) } }
+        viewModelScope.launch { controller.state.collect { s -> _ui.update { it.copy(playback = s) } } }
+        viewModelScope.launch { controller.restored.collect { toast(ToastMessage(R.string.restored)) } }
+        viewModelScope.launch { prefs.autoReconnect.collect { controller.autoReconnect = it } }
+        viewModelScope.launch {
+            favorites.collect { favs -> _ui.update { it.copy(isFavorite = it.channel?.id?.let(favs::contains) == true) } }
+        }
+        // One line per channel change, read by the performance check before each release.
+        viewModelScope.launch { controller.firstFrameMs.collect { Log.i("IpzPerf", "firstFrame=${it}ms") } }
+    }
+
+    private suspend fun onAccount(newAccount: Account?) {
+        cancelTimers()
+        account = newAccount
+        if (newAccount == null) {
+            controller.stop()
+            epg = null
+            zapList = emptyList()
+            _ui.value = PlayerUi()
+            return
+        }
+        epg = (newAccount as? Account.Xtream)?.let { graph.epgCache(graph.xtreamClient(it)) }
+        if (repo.catalog.value.channels.isEmpty()) withContext(Dispatchers.IO) { repo.loadFromCache() }
+        val last = if (prefs.resumeLast.first()) prefs.lastChannelId.first()?.let(repo::byId) else null
+        _ui.update { it.copy(loading = false) }
+        if (last != null) tune(last, CAT_ALL, "", repo.channelsIn(CAT_ALL, emptySet())) else openList()
+        if (repo.isStale()) {
+            // A provider that is down at launch must not block the list already on disk.
+            viewModelScope.launch { repo.refresh(graph.channelSource(newAccount)) }
+        }
+    }
+
+    /** Plays [channel]; up and down then move through [fromList]. */
+    fun tune(channel: Channel, categoryId: String, categoryName: String, fromList: List<Channel>) {
+        val account = account ?: return
+        tuneJob?.cancel()
+        zapList = fromList
+        zapIndex = fromList.indexOfFirst { it.id == channel.id }
+        show(channel, categoryId, categoryName)
+        controller.play(account, channel, format.value)
+    }
+
+    private fun show(channel: Channel, categoryId: String, categoryName: String) {
+        clearDigits()
+        _ui.update {
+            it.copy(
+                channel = channel, overlay = Overlay.None, nowNext = null,
+                isFavorite = channel.id in favorites.value,
+                zapCategoryId = categoryId, zapCategoryName = categoryName, zapCount = zapList.size,
+            )
+        }
+        viewModelScope.launch { prefs.setLastChannelId(channel.id) }
+        showInfoBar()
+        epgJob?.cancel()
+        epgJob = viewModelScope.launch {
+            val nowNext = epg?.get(channel.id) ?: return@launch
+            _ui.update { if (it.channel?.id == channel.id) it.copy(nowNext = nowNext) else it }
+        }
+    }
+
+    fun zap(delta: Int) {
+        val account = account ?: return
+        if (zapList.isEmpty()) return
+        zapIndex = Math.floorMod((if (zapIndex < 0) 0 else zapIndex) + delta, zapList.size)
+        val channel = zapList[zapIndex]
+        val current = _ui.value
+        show(channel, current.zapCategoryId, current.zapCategoryName)
+        // Holding the key scrolls through names; the stream opens once the user settles, so the
+        // provider does not see a connection per channel passed.
+        tuneJob?.cancel()
+        tuneJob = viewModelScope.launch {
+            delay(ZAP_SETTLE_MS)
+            controller.play(account, channel, format.value)
+        }
+    }
+
+    fun pressDigit(digit: Int) {
+        val digits = numberEntry.press(digit)
+        _ui.update { it.copy(pendingDigits = digits) }
+        digitsJob?.cancel()
+        digitsJob = viewModelScope.launch {
+            delay(DIGITS_COMMIT_MS)
+            commitDigits()
+        }
+    }
+
+    private fun commitDigits() {
+        val number = numberEntry.value()
+        clearDigits()
+        if (number == null) return
+        val channel = repo.byNumber(number)
+        if (channel == null) {
+            toast(ToastMessage(R.string.no_channel_number, number))
+        } else {
+            tune(channel, CAT_ALL, "", repo.channelsIn(CAT_ALL, emptySet()))
+        }
+    }
+
+    private fun clearDigits() {
+        digitsJob?.cancel()
+        numberEntry.clear()
+        _ui.update { it.copy(pendingDigits = null) }
+    }
+
+    fun toggleFavorite(channel: Channel? = _ui.value.channel) {
+        channel ?: return
+        val wasFavorite = channel.id in favorites.value
+        viewModelScope.launch {
+            prefs.toggleFavorite(channel.id)
+            toast(ToastMessage(if (wasFavorite) R.string.fav_removed else R.string.fav_added))
+        }
+    }
+
+    fun showInfoBar() {
+        _ui.update { it.copy(infoBar = true) }
+        infoJob?.cancel()
+        infoJob = viewModelScope.launch {
+            delay(INFO_BAR_MS)
+            _ui.update { it.copy(infoBar = false) }
+        }
+    }
+
+    fun hideInfoBar() {
+        infoJob?.cancel()
+        _ui.update { it.copy(infoBar = false) }
+    }
+
+    fun openList() {
+        hideInfoBar()
+        clearDigits()
+        _ui.update { it.copy(overlay = Overlay.ChannelList) }
+    }
+
+    /** Leaving a panel returns to the video; with nothing playing yet there is only the way out. */
+    fun closeOverlay() {
+        _ui.update { it.copy(overlay = if (it.channel == null && it.overlay == Overlay.ChannelList) Overlay.ExitConfirm else Overlay.None) }
+    }
+
+    fun askExit() {
+        hideInfoBar()
+        _ui.update { it.copy(overlay = Overlay.ExitConfirm) }
+    }
+
+    fun stay() {
+        _ui.update { it.copy(overlay = if (it.channel == null) Overlay.ChannelList else Overlay.None) }
+    }
+
+    fun retryNow() = controller.retryNow()
+
+    // Temporary, removed with the placeholder panel in Task 10.
+    fun playFirstForNow() {
+        val all = repo.channelsIn(CAT_ALL, emptySet())
+        all.firstOrNull()?.let { tune(it, CAT_ALL, "", all) }
+    }
+
+    /** In the background the stream is closed: no bandwidth used, and the provider's single connection is freed. */
+    fun onBackground() {
+        inBackground = true
+        tuneJob?.cancel()
+        controller.stop()
+    }
+
+    fun onForeground() {
+        if (!inBackground) return
+        inBackground = false
+        val account = account ?: return
+        val channel = _ui.value.channel ?: return
+        controller.play(account, channel, format.value)
+        showInfoBar()
+    }
+
+    /** True while the remote drives the video directly, with no panel or card in the way. */
+    fun wantsRawKeys(): Boolean = _ui.value.let { !it.loading && it.overlay == Overlay.None && !it.broken }
+
+    /**
+     * Remote keys on the bare video (Back aside, see [onBack]). Everything works with the arrows and OK; digits,
+     * CH+/CH-, Info and the yellow key are shortcuts for remotes that have them.
+     */
+    fun handleKey(keyCode: Int, longPress: Boolean): Boolean {
+        val ui = _ui.value
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_DOWN -> zap(-1)
+            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_UP -> zap(+1)
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MENU -> openList()
+            KeyEvent.KEYCODE_DPAD_CENTER -> when {
+                longPress -> toggleFavorite()
+                ui.pendingDigits != null -> commitDigits()
+                ui.infoBar -> openList()
+                else -> showInfoBar()
+            }
+            KeyEvent.KEYCODE_PROG_YELLOW -> toggleFavorite()
+            KeyEvent.KEYCODE_INFO -> if (ui.infoBar) hideInfoBar() else showInfoBar()
+            in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> pressDigit(keyCode - KeyEvent.KEYCODE_0)
+            in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9 -> pressDigit(keyCode - KeyEvent.KEYCODE_NUMPAD_0)
+            // Live TV cannot be paused: swallow the keys so nothing odd happens.
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> Unit
+            else -> return false
+        }
+        return true
+    }
+
+    /**
+     * Back on the bare video. It comes through the back dispatcher, not as a key: since
+     * Android 13 the system no longer delivers KEYCODE_BACK to the activity.
+     */
+    fun onBack() {
+        val ui = _ui.value
+        when {
+            ui.pendingDigits != null -> clearDigits()
+            ui.infoBar -> hideInfoBar()
+            else -> askExit()
+        }
+    }
+
+    private fun toast(message: ToastMessage) {
+        _ui.update { it.copy(toast = message) }
+        toastJob?.cancel()
+        toastJob = viewModelScope.launch {
+            delay(TOAST_MS)
+            _ui.update { it.copy(toast = null) }
+        }
+    }
+
+    private fun cancelTimers() {
+        listOf(infoJob, digitsJob, toastJob, tuneJob, epgJob).forEach { it?.cancel() }
+    }
+
+    private companion object {
+        const val INFO_BAR_MS = 5_000L
+        const val DIGITS_COMMIT_MS = 2_000L
+        const val TOAST_MS = 2_000L
+        const val ZAP_SETTLE_MS = 300L
+    }
+}

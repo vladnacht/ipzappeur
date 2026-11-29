@@ -3,6 +3,9 @@ package io.github.vladnacht.ipzappeur
 import android.app.Application
 import io.github.vladnacht.ipzappeur.data.ChannelCache
 import io.github.vladnacht.ipzappeur.data.ChannelRepository
+import io.github.vladnacht.ipzappeur.data.ChannelSource
+import io.github.vladnacht.ipzappeur.data.M3uChannelSource
+import io.github.vladnacht.ipzappeur.data.XtreamChannelSource
 import io.github.vladnacht.ipzappeur.data.Prefs
 import io.github.vladnacht.ipzappeur.data.epg.EpgCache
 import io.github.vladnacht.ipzappeur.data.epg.parseShortEpg
@@ -45,6 +48,11 @@ class AppGraph(private val app: Application) {
 
     fun xtreamClient(account: Account.Xtream): XtreamClient =
         XtreamClient(http, XtreamUrls(account.server, account.username, account.password))
+
+    fun channelSource(account: Account): ChannelSource = when (account) {
+        is Account.Xtream -> XtreamChannelSource(xtreamClient(account))
+        is Account.M3u -> M3uChannelSource(http, account.url)
+    }
 
     fun epgCache(client: XtreamClient): EpgCache =
         EpgCache({ id -> parseShortEpg(client.shortEpgBody(id), System.currentTimeMillis() / 1000) })

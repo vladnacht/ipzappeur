@@ -1,6 +1,8 @@
 package io.github.vladnacht.ipzappeur
 
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -9,20 +11,62 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.vladnacht.ipzappeur.ui.AppNav
 import io.github.vladnacht.ipzappeur.ui.AppViewModel
+import io.github.vladnacht.ipzappeur.ui.Screen
+import io.github.vladnacht.ipzappeur.ui.player.PlayerViewModel
 import io.github.vladnacht.ipzappeur.ui.theme.IpzTheme
 
 class MainActivity : ComponentActivity() {
     private val graph: AppGraph get() = (application as App).graph
 
     private val appVm: AppViewModel by viewModels { viewModelFactory { initializer { AppViewModel(graph) } } }
+    private val playerVm: PlayerViewModel by viewModels { viewModelFactory { initializer { PlayerViewModel(graph) } } }
+
+    // A key is only acted on when its press started on the bare video, so the release of a
+    // key that just closed a panel never leaks into the player.
+    private var centerDown = false
+    private var centerLongHandled = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
             IpzTheme {
-                AppNav(graph, appVm)
+                AppNav(graph, appVm, player = { playerVm }, onExit = ::finish)
             }
         }
     }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val onBareVideo = appVm.screen.value == Screen.Player && playerVm.wantsRawKeys()
+        if (!onBareVideo) {
+            centerDown = false
+            return super.dispatchKeyEvent(event)
+        }
+        val down = event.action == KeyEvent.ACTION_DOWN
+        return when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                if (down) {
+                    if (event.repeatCount == 0) {
+                        centerDown = true
+                        centerLongHandled = false
+                    } else if (centerDown && !centerLongHandled && isLongPress(event)) {
+                        centerLongHandled = true
+                        playerVm.handleKey(KeyEvent.KEYCODE_DPAD_CENTER, longPress = true)
+                    }
+                } else {
+                    if (centerDown && !centerLongHandled) playerVm.handleKey(KeyEvent.KEYCODE_DPAD_CENTER, longPress = false)
+                    centerDown = false
+                }
+                true
+            }
+            else -> if (down) {
+                playerVm.handleKey(event.keyCode, longPress = false) || super.dispatchKeyEvent(event)
+            } else {
+                super.dispatchKeyEvent(event)
+            }
+        }
+    }
+
+    private fun isLongPress(event: KeyEvent): Boolean =
+        event.isLongPress || event.eventTime - event.downTime >= ViewConfiguration.getLongPressTimeout()
 }

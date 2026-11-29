@@ -35,4 +35,26 @@
     <string name="hint_move">Se déplacer</string>
     <string name="hint_ok">Valider</string>
     <string name="hint_back">Quitter</string>
+
+    <!-- Lecture -->
+    <string name="exit_title">Quitter IPZappeur ?</string>
+    <string name="exit_yes">Quitter</string>
+    <string name="exit_no">Rester</string>
+    <string name="no_channel_number">Aucune chaîne numéro %1$d</string>
+    <string name="fav_added">Ajouté aux favoris</string>
+    <string name="fav_removed">Retiré des favoris</string>
+    <string name="favorite">Dans vos favoris</string>
+    <string name="up_next">À suivre à %1$s · %2$s</string>
+    <string name="list_summary">%1$s · %2$d chaînes</string>
+    <string name="cat_favorites">Favoris</string>
+    <string name="cat_all">Toutes</string>
+    <string name="quality_4k">4K</string>
+    <string name="quality_hd">HD %1$dp</string>
+    <string name="quality_sd">SD %1$dp</string>
+    <string name="hint_list">Liste des chaînes</string>
+    <string name="hint_zap">Zapper</string>
+    <string name="hint_fav">Favori</string>
+    <string name="hint_hide">Masquer la barre</string>
+    <string name="loading_channels">Chargement des chaînes…</string>
+    <string name="restored">Connexion rétablie</string>
 </resources>

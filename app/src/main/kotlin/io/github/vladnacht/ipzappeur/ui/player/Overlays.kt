@@ -1,0 +1,70 @@
+package io.github.vladnacht.ipzappeur.ui.player
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Text
+import io.github.vladnacht.ipzappeur.R
+import io.github.vladnacht.ipzappeur.ui.common.IpzButton
+import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
+
+val Scrim = Color(0xC70B0F14)
+
+/** Back on the bare video asks before leaving, so one stray press never closes the app. */
+@Composable
+fun ExitConfirm(onExit: () -> Unit, onStay: () -> Unit) {
+    val stay = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { stay.requestFocus() } }
+    BackHandler(onBack = onStay)
+    Box(Modifier.fillMaxSize().background(Scrim), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.width(420.dp).background(IpzColors.Surface, RoundedCornerShape(14.dp)).padding(28.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Text(stringResource(R.string.exit_title), color = IpzColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IpzButton(stringResource(R.string.exit_no), onStay, Modifier.weight(1f).focusRequester(stay), primary = true)
+                IpzButton(stringResource(R.string.exit_yes), onExit, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** Digits typed on the remote, top right, until the channel changes. */
+@Composable
+fun NumberOverlay(digits: String, modifier: Modifier = Modifier) {
+    Text(
+        digits,
+        modifier = modifier.padding(28.dp).background(Color(0xF00B0F14), RoundedCornerShape(10.dp)).padding(horizontal = 18.dp, vertical = 6.dp),
+        color = IpzColors.Accent, fontSize = 40.sp, fontWeight = FontWeight.Bold,
+    )
+}
+
+@Composable
+fun ToastPill(message: ToastMessage, modifier: Modifier = Modifier) {
+    val text = if (message.number != null) stringResource(message.text, message.number) else stringResource(message.text)
+    Text(
+        text,
+        modifier = modifier.padding(bottom = 36.dp).background(IpzColors.SurfaceHigh, RoundedCornerShape(20.dp)).padding(horizontal = 18.dp, vertical = 8.dp),
+        color = IpzColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+    )
+}

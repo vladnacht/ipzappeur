@@ -13,16 +13,18 @@ import androidx.tv.material3.Text
 import io.github.vladnacht.ipzappeur.AppGraph
 import io.github.vladnacht.ipzappeur.ui.login.LoginScreen
 import io.github.vladnacht.ipzappeur.ui.login.LoginViewModel
+import io.github.vladnacht.ipzappeur.ui.player.PlayerScreen
+import io.github.vladnacht.ipzappeur.ui.player.PlayerViewModel
 import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
 
 @Composable
-fun AppNav(graph: AppGraph, app: AppViewModel) {
+fun AppNav(graph: AppGraph, app: AppViewModel, player: () -> PlayerViewModel, onExit: () -> Unit) {
     val screen by app.screen.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize().background(IpzColors.Background), contentAlignment = Alignment.Center) {
         when (screen) {
             Screen.Loading -> Unit
             Screen.Login -> LoginScreen(viewModel { LoginViewModel(graph) }, onDone = { app.go(Screen.Player) })
-            Screen.Player -> Text("Lecture", color = IpzColors.Text)
+            Screen.Player -> PlayerScreen(player(), graph.player, onSettings = { app.go(Screen.Settings) }, onExit = onExit)
             Screen.Settings -> Text("Paramètres", color = IpzColors.Text)
         }
     }
