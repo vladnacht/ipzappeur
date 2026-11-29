@@ -1,4 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">IPZappeur</string>
+
+    <!-- Connexion -->
+    <string name="login_title">Connectez votre abonnement IPTV</string>
+    <string name="login_subtitle">Entrez les informations données par votre fournisseur. Vous ne le ferez qu\'une fois.</string>
+    <string name="tab_xtream">Identifiants Xtream</string>
+    <string name="tab_m3u">Lien M3U</string>
+    <string name="field_server">Adresse du serveur</string>
+    <string name="field_server_hint">http://exemple.com:8080</string>
+    <string name="field_user">Nom d\'utilisateur</string>
+    <string name="field_user_hint">Celui donné par votre fournisseur</string>
+    <string name="field_pass">Mot de passe</string>
+    <string name="field_m3u">Lien de la playlist M3U</string>
+    <string name="field_m3u_hint">http://exemple.com/playlist.m3u</string>
+    <string name="show">Afficher</string>
+    <string name="hide">Masquer</string>
+    <string name="connect">Se connecter</string>
+    <string name="connecting">Connexion…</string>
+    <string name="err_missing">Remplissez tous les champs.</string>
+    <string name="err_address">Adresse du serveur invalide.</string>
+    <string name="err_unreachable">Serveur injoignable. Vérifiez l\'adresse et la connexion internet de la télé.</string>
+    <string name="err_auth">Identifiants refusés par le fournisseur.</string>
+    <string name="err_expired">Abonnement expiré ou désactivé chez le fournisseur.</string>
+    <string name="err_m3u">Lien M3U illisible.</string>
+    <string name="err_empty">Aucune chaîne trouvée chez ce fournisseur.</string>
+
+    <!-- Aide télécommande -->
+    <string name="key_updown">▲ ▼</string>
+    <string name="key_leftright">◀ ▶</string>
+    <string name="key_ok">OK</string>
+    <string name="key_ok_long">OK long</string>
+    <string name="key_back">Retour</string>
+    <string name="hint_move">Se déplacer</string>
+    <string name="hint_ok">Valider</string>
+    <string name="hint_back">Quitter</string>
 </resources>
