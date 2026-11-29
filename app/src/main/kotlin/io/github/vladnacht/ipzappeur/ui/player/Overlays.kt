@@ -27,7 +27,7 @@ import io.github.vladnacht.ipzappeur.R
 import io.github.vladnacht.ipzappeur.ui.common.IpzButton
 import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
 
-val Scrim = Color(0xC70B0F14)
+val Scrim = Color(0xD90B0F14)
 
 /** Back on the bare video asks before leaving, so one stray press never closes the app. */
 @Composable

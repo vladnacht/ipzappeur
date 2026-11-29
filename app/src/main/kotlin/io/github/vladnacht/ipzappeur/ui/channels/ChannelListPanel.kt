@@ -67,7 +67,8 @@ import io.github.vladnacht.ipzappeur.ui.player.categoryLabel
 import io.github.vladnacht.ipzappeur.ui.player.hourMinute
 import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
 
-private val PanelScrim = Color(0xE60B0F14)
+// Nearly opaque: the panel must read as black even over a bright, colourful channel.
+private val PanelScrim = Color(0xF20B0F14)
 private val RowShape = RoundedCornerShape(8.dp)
 
 /**
