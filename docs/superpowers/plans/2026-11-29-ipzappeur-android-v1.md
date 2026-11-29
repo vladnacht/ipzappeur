@@ -13,7 +13,7 @@
 ## Contraintes globales
 
 - `applicationId` et `namespace` : `io.github.vladnacht.ipzappeur`. Nom affiché : « IPZappeur ». Ne jamais changer l'identifiant après la première publication.
-- `minSdk 23` (Android 6.0), `compileSdk 36`, `targetSdk 36`. La spec visait d'abord 21 ; les versions actuelles de Compose, Media3 et des bibliothèques AndroidX ont 23 pour plancher, et rester en 21 imposerait des versions de mi-2025 sans correctifs. La spec est mise à jour en conséquence. Aucune dépendance Google Play Services, aucune télémétrie, aucun SDK d'analyse.
+- `minSdk 23` (Android 6.0), `compileSdk 37.2`, `targetSdk 36`. Compose BOM figé à 2026.09.00 et DataStore à 1.2.1, les plus récents qui acceptent encore l'API 23. La spec visait d'abord 21 ; les versions actuelles de Compose, Media3 et des bibliothèques AndroidX ont 23 pour plancher, et rester en 21 imposerait des versions de mi-2025 sans correctifs. La spec est mise à jour en conséquence. Aucune dépendance Google Play Services, aucune télémétrie, aucun SDK d'analyse.
 - Bibliothèques autorisées : OkHttp, kotlinx.serialization, Coil, Media3, Compose for TV, DataStore, coroutines. Pas de Room, pas de Retrofit, pas de Hilt ou Koin, une seule bibliothèque JSON.
 - Tous les textes de l'interface sont en français, dans `res/values/strings.xml`. Aucun texte sous 12 sp. Les tailles de la maquette (pixels 1080p) se divisent par deux en dp et sp.
 - Couleurs : fond `#0B0F14`, surfaces `#151B23` et `#1E2733`, séparateurs `#2A3441`, texte `#F2F4F7` et `#A3ADB8`, texte secondaire clair `#CBD3DC`, accent `#FFB020`, alerte `#FF8A65`. Focus : anneau `#F2F4F7` de 2 dp plus fond `#1E2733`.
@@ -64,7 +64,7 @@ Racine du projet : `/Users/macuser/Desktop/personal/iptv`. Code sous `app/src/ma
 
 ---
 
-### Tâche 0 : dépôt et squelette Gradle qui compile
+### Task 0: dépôt et squelette Gradle qui compile
 
 **Fichiers :**
 - Créer : `.gitignore`, `local.properties`, `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/libs.versions.toml`, `app/build.gradle.kts`, `app/proguard-rules.pro`, `app/src/main/AndroidManifest.xml`, `app/src/main/res/values/strings.xml`, `app/src/main/res/values/themes.xml`, `app/src/main/res/drawable/banner.xml`, icône adaptative, `App.kt`, `AppGraph.kt`, `MainActivity.kt`, `ui/theme/Theme.kt`
@@ -125,7 +125,7 @@ Via le skill `conventional-commit` : le skill crée la branche depuis `main` (pa
 
 ---
 
-### Tâche 1 : faux serveur Xtream pour le développement
+### Task 1: faux serveur Xtream pour le développement
 
 **Fichiers :**
 - Créer : `tools/fake-xtream/server.py`, `tools/fake-xtream/make-media.sh`, `tools/fake-xtream/README.md`
@@ -176,7 +176,7 @@ Attendu : `login ok`, `streams ok`, `200 video/mp2t` (ou code `000` sur dépasse
 
 ---
 
-### Tâche 2 : modèles et client Xtream (URL, analyse tolérante)
+### Task 2: modèles et client Xtream (URL, analyse tolérante)
 
 **Fichiers :**
 - Créer : `data/model/Models.kt`, `data/xtream/XtreamApi.kt`
@@ -300,7 +300,7 @@ Run : `./gradlew testDebugUnitTest`. Attendu : tous PASS. Commit : `feat(ipz): a
 
 ---
 
-### Tâche 3 : lecteur de M3U
+### Task 3: lecteur de M3U
 
 **Fichiers :**
 - Créer : `data/m3u/M3uParser.kt`
@@ -353,7 +353,7 @@ Run : `./gradlew testDebugUnitTest`. Attendu : PASS. Commit : `feat(ipz): add M3
 
 ---
 
-### Tâche 4 : préférences, cache et dépôt de chaînes
+### Task 4: préférences, cache et dépôt de chaînes
 
 **Fichiers :**
 - Créer : `data/Prefs.kt`, `data/ChannelCache.kt`, `data/ChannelRepository.kt`, `data/Text.kt`
@@ -460,7 +460,7 @@ Run : `./gradlew testDebugUnitTest`. Attendu : PASS. Commit : `feat(ipz): add ch
 
 ---
 
-### Tâche 5 : programme en cours et suivant (EPG court)
+### Task 5: programme en cours et suivant (EPG court)
 
 **Fichiers :**
 - Créer : `data/epg/Epg.kt`
@@ -510,7 +510,7 @@ Run : `./gradlew testDebugUnitTest --tests '*EpgTest*'` avant et après. `decode
 
 ---
 
-### Tâche 6 : politique de reconnexion et saisie de numéro
+### Task 6: politique de reconnexion et saisie de numéro
 
 **Fichiers :**
 - Créer : `player/ReconnectPolicy.kt`, `player/NumberEntry.kt`
@@ -552,7 +552,7 @@ Run : `./gradlew testDebugUnitTest`. Commit : `feat(ipz): add reconnect policy a
 
 ---
 
-### Tâche 7 : résolution des URL de flux et contrôleur du lecteur
+### Task 7: résolution des URL de flux et contrôleur du lecteur
 
 **Fichiers :**
 - Créer : `player/StreamUrlResolver.kt`, `player/ConnectivityWatcher.kt`, `player/PlayerController.kt`
@@ -618,7 +618,7 @@ Run : `./gradlew assembleDebug testDebugUnitTest`. Attendu : BUILD SUCCESSFUL. C
 
 ---
 
-### Tâche 8 : thème, navigation et écran de connexion
+### Task 8: thème, navigation et écran de connexion
 
 **Fichiers :**
 - Créer : `ui/AppNav.kt`, `ui/AppViewModel.kt`, `ui/login/LoginScreen.kt`, `ui/login/LoginViewModel.kt`, `ui/common/Focus.kt`, `ui/common/KeyHints.kt`
@@ -672,7 +672,7 @@ Vérifications (saisie par `adb shell input text` et `adb shell input keyevent`)
 
 ---
 
-### Tâche 9 : lecture plein écran, barre d'infos, touches
+### Task 9: lecture plein écran, barre d'infos, touches
 
 **Fichiers :**
 - Créer : `ui/player/PlayerScreen.kt`, `ui/player/PlayerViewModel.kt`, `ui/player/InfoBar.kt`, `ui/player/ExitConfirm.kt`, `ui/player/NumberOverlay.kt`, `ui/common/LogoTile.kt`
@@ -729,7 +729,7 @@ Depuis la connexion de la tâche 8 : à l'ouverture, la liste (placeholder) s'af
 
 ---
 
-### Tâche 10 : panneau de la liste des chaînes
+### Task 10: panneau de la liste des chaînes
 
 **Fichiers :**
 - Créer : `ui/channels/ChannelListPanel.kt`
@@ -757,7 +757,7 @@ Avec 30 000 chaînes : ouverture du panneau par OK puis OK, défilement par `adb
 
 ---
 
-### Tâche 11 : carte de coupure et retour du flux
+### Task 11: carte de coupure et retour du flux
 
 **Fichiers :**
 - Créer : `ui/player/InterruptionCard.kt`
@@ -785,7 +785,7 @@ Lecture en cours puis `curl -s http://127.0.0.1:8080/cut` : la carte apparaît e
 
 ---
 
-### Tâche 12 : écran Paramètres
+### Task 12: écran Paramètres
 
 **Fichiers :**
 - Créer : `ui/settings/SettingsScreen.kt`, `ui/settings/SettingsViewModel.kt`
@@ -813,7 +813,7 @@ Depuis le panneau de chaînes → Paramètres : valeurs du compte correctes, « 
 
 ---
 
-### Tâche 13 : cycle de vie, build release, mesures de performance, README
+### Task 13: cycle de vie, build release, mesures de performance, README
 
 **Fichiers :**
 - Modifier : `MainActivity.kt`, `app/build.gradle.kts`, `app/proguard-rules.pro`
@@ -861,7 +861,7 @@ Attendu : `TotalTime` + premier `firstFrame` < 4000 ms ; moyenne des dix `firstF
 
 ---
 
-### Tâche 14 : publication de la v0.1.0 avec le propriétaire
+### Task 14: publication de la v0.1.0 avec le propriétaire
 
 **Fichiers :**
 - Modifier : rien dans le code ; `keystore.properties` et le `.jks` restent hors dépôt.
