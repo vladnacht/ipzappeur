@@ -87,4 +87,43 @@
     <string name="cut_retry">Réessayer maintenant</string>
     <string name="cut_change">Changer de chaîne</string>
     <string name="cut_footnote">Si cela se répète sur toutes les chaînes, le serveur de votre fournisseur est probablement hors ligne. Vérifiez aussi la connexion internet de la télé.</string>
+
+    <!-- Paramètres -->
+    <string name="sec_account">Compte</string>
+    <string name="sec_playback">Lecture</string>
+    <string name="sec_about">À propos</string>
+    <string name="back_to_tv">Retour à la télé</string>
+    <string name="row_server">Serveur</string>
+    <string name="row_user">Nom d\'utilisateur</string>
+    <string name="row_sub">Abonnement</string>
+    <string name="row_m3u">Playlist M3U</string>
+    <string name="sub_active_until">Actif · expire le %1$s</string>
+    <string name="sub_no_expiry">Actif · sans date d\'expiration</string>
+    <string name="sub_inactive">Inactif ou expiré</string>
+    <string name="row_channels">Liste des chaînes</string>
+    <string name="channels_updated">%1$s · mise à jour il y a %2$s</string>
+    <string name="channels_never">%1$s · jamais mise à jour</string>
+    <string name="ago_min">%1$d min</string>
+    <string name="ago_hours">%1$d h</string>
+    <string name="ago_days">%1$d j</string>
+    <string name="refresh">Actualiser</string>
+    <string name="refreshing">Actualisation…</string>
+    <string name="refresh_failed">Actualisation impossible. La liste actuelle est conservée.</string>
+    <string name="row_provider">Changer de fournisseur</string>
+    <string name="logout">Se déconnecter</string>
+    <string name="logout_confirm">Se déconnecter et effacer les favoris ?</string>
+    <string name="cancel">Annuler</string>
+    <string name="row_format">Format du flux</string>
+    <string name="format_help">Auto choisit le format le plus fiable pour cet appareil</string>
+    <string name="format_auto">Auto</string>
+    <string name="format_hls">HLS</string>
+    <string name="format_ts">MPEG-TS</string>
+    <string name="row_reconnect">Reconnexion automatique</string>
+    <string name="reconnect_help">5 essais avant de vous proposer un choix</string>
+    <string name="row_resume">Reprendre la dernière chaîne au démarrage</string>
+    <string name="on">Activé</string>
+    <string name="off">Désactivé</string>
+    <string name="row_version">Version</string>
+    <string name="row_download">Téléchargement et mises à jour</string>
+    <string name="download_url">github.com/vladnacht/ipzappeur/releases</string>
 </resources>

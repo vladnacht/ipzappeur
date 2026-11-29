@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import io.github.vladnacht.ipzappeur.AppGraph
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 sealed interface Screen {
@@ -20,8 +19,15 @@ class AppViewModel(graph: AppGraph) : ViewModel() {
     val screen: StateFlow<Screen> = _screen
 
     init {
+        // The account decides: none means the login screen, and logging out comes straight back to it.
         viewModelScope.launch {
-            _screen.value = if (graph.prefs.account.first() == null) Screen.Login else Screen.Player
+            graph.prefs.account.collect { account ->
+                _screen.value = when {
+                    account == null -> Screen.Login
+                    _screen.value == Screen.Loading || _screen.value == Screen.Login -> Screen.Player
+                    else -> _screen.value
+                }
+            }
         }
     }
 

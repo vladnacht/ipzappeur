@@ -29,24 +29,36 @@ import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
 
 val Scrim = Color(0xD90B0F14)
 
-/** Back on the bare video asks before leaving, so one stray press never closes the app. */
+/** A yes/no question over the screen. The safe answer has the focus, and Back gives it. */
 @Composable
-fun ExitConfirm(onExit: () -> Unit, onStay: () -> Unit) {
-    val stay = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { stay.requestFocus() } }
-    BackHandler(onBack = onStay)
+fun ConfirmDialog(title: String, safeLabel: String, actLabel: String, onSafe: () -> Unit, onAct: () -> Unit) {
+    val safe = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { safe.requestFocus() } }
+    BackHandler(onBack = onSafe)
     Box(Modifier.fillMaxSize().background(Scrim), contentAlignment = Alignment.Center) {
         Column(
             Modifier.width(420.dp).background(IpzColors.Surface, RoundedCornerShape(14.dp)).padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Text(stringResource(R.string.exit_title), color = IpzColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = IpzColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IpzButton(stringResource(R.string.exit_no), onStay, Modifier.weight(1f).focusRequester(stay), primary = true)
-                IpzButton(stringResource(R.string.exit_yes), onExit, Modifier.weight(1f))
+                IpzButton(safeLabel, onSafe, Modifier.weight(1f).focusRequester(safe), primary = true)
+                IpzButton(actLabel, onAct, Modifier.weight(1f))
             }
         }
     }
+}
+
+/** Back on the bare video asks before leaving, so one stray press never closes the app. */
+@Composable
+fun ExitConfirm(onExit: () -> Unit, onStay: () -> Unit) {
+    ConfirmDialog(
+        title = stringResource(R.string.exit_title),
+        safeLabel = stringResource(R.string.exit_no),
+        actLabel = stringResource(R.string.exit_yes),
+        onSafe = onStay,
+        onAct = onExit,
+    )
 }
 
 /** Digits typed on the remote, top right, until the channel changes. */

@@ -56,8 +56,12 @@ class LoginViewModel(private val graph: AppGraph) : ViewModel() {
                 R.string.err_unreachable
             }
             // What was typed stays in place after a failure.
-            _ui.update { it.copy(busy = false, error = error) }
-            if (error == null) onDone()
+            if (error == null) {
+                _ui.value = Ui() // the password must not linger in memory or reappear after a logout
+                onDone()
+            } else {
+                _ui.update { it.copy(busy = false, error = error) }
+            }
         }
     }
 

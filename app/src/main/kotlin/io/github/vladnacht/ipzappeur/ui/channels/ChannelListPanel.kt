@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +36,6 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -84,6 +84,22 @@ fun ChannelListPanel(vm: PlayerViewModel, onSettings: () -> Unit) {
     val categoryColumn = remember { FocusRequester() }
     val channelColumn = remember { FocusRequester() }
     val searchField = remember { FocusRequester() }
+    val settingsEntry = remember { FocusRequester() }
+    val selectedCategoryRow = remember { FocusRequester() }
+    val lastChannelRow = remember { FocusRequester() }
+    val selectedIndex = remember { list.categories.indexOfFirst { it.id == list.selectedCategory }.coerceAtLeast(0) }
+    val categoryState = rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 3).coerceAtLeast(0))
+    val startIndex = remember { list.channels.indexOfFirst { it.id == ui.channel?.id }.coerceAtLeast(0) }
+    val channelState = rememberLazyListState(initialFirstVisibleItemIndex = (startIndex - 3).coerceAtLeast(0))
+
+    // Moving between columns always lands where the user left: the open category, the last channel.
+    // The exact row is only a valid target while it is on screen; otherwise the column takes the focus.
+    val toCategories = {
+        if (categoryState.layoutInfo.visibleItemsInfo.any { it.key == list.selectedCategory }) selectedCategoryRow else categoryColumn
+    }
+    val toChannels = {
+        if (channelState.layoutInfo.visibleItemsInfo.any { it.key == list.focused?.id }) lastChannelRow else channelColumn
+    }
     val searching = list.query.isNotBlank()
 
     // Back first clears a search, then closes the panel.
@@ -103,11 +119,21 @@ fun ChannelListPanel(vm: PlayerViewModel, onSettings: () -> Unit) {
                 )
                 CategoryList(
                     list = list,
+                    state = categoryState,
+                    selectedRow = selectedCategoryRow,
+                    // A provider can have a hundred categories: Left jumps straight to the settings entry below them.
+                    leftTarget = settingsEntry,
+                    rightTarget = toChannels,
                     onFocus = vm::selectCategory,
-                    onOpen = { runCatching { channelColumn.requestFocus() } },
+                    onOpen = { runCatching { toChannels().requestFocus() } },
                     modifier = Modifier.weight(1f).focusRequester(categoryColumn),
                 )
-                FocusSurface(onClick = onSettings, modifier = Modifier.fillMaxWidth().height(36.dp), shape = RowShape) {
+                FocusSurface(
+                    onClick = onSettings,
+                    modifier = Modifier.fillMaxWidth().height(36.dp).focusRequester(settingsEntry)
+                        .focusProperties { up = toCategories(); right = toChannels() },
+                    shape = RowShape,
+                ) {
                     Text(
                         stringResource(R.string.settings),
                         modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 12.dp),
@@ -132,9 +158,11 @@ fun ChannelListPanel(vm: PlayerViewModel, onSettings: () -> Unit) {
                 } else {
                     ChannelList(
                         list = list,
+                        state = channelState,
+                        lastRow = lastChannelRow,
                         playingId = ui.channel?.id,
                         favorites = favorites,
-                        leftTarget = categoryColumn,
+                        leftTarget = toCategories,
                         onFocus = vm::setFocused,
                         onPlay = { vm.tuneFromList(it, selected?.name.orEmpty()) },
                         onToggleFavorite = vm::toggleFavorite,
@@ -145,7 +173,7 @@ fun ChannelListPanel(vm: PlayerViewModel, onSettings: () -> Unit) {
             Details(
                 list = list,
                 isFavorite = list.focused?.id?.let(favorites::contains) == true,
-                leftTarget = channelColumn,
+                leftTarget = toChannels,
                 onPlay = { list.focused?.let { vm.tuneFromList(it, list.categories.firstOrNull { c -> c.id == list.selectedCategory }?.name.orEmpty()) } },
                 onToggleFavorite = { vm.toggleFavorite(list.focused) },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -190,23 +218,25 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, onSearch
 }
 
 @Composable
-private fun CategoryList(list: ListUi, onFocus: (String) -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val selectedIndex = list.categories.indexOfFirst { it.id == list.selectedCategory }.coerceAtLeast(0)
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 3).coerceAtLeast(0))
-    val selectedItem = remember { FocusRequester() }
-    // Coming back into the column lands on the category that is open, never on a neighbour that would switch the list.
-    LazyColumn(
-        modifier.focusRestorer(selectedItem).focusGroup(),
-        state = state,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
+private fun CategoryList(
+    list: ListUi,
+    state: LazyListState,
+    selectedRow: FocusRequester,
+    leftTarget: FocusRequester,
+    rightTarget: () -> FocusRequester,
+    onFocus: (String) -> Unit,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(modifier.focusGroup(), state = state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         itemsIndexed(list.categories, key = { _, c -> c.id }) { _, category ->
             CategoryRow(
                 category = category,
                 selected = category.id == list.selectedCategory && list.query.isBlank(),
                 onFocus = { onFocus(category.id) },
                 onOpen = onOpen,
-                modifier = if (category.id == list.selectedCategory) Modifier.focusRequester(selectedItem) else Modifier,
+                modifier = (if (category.id == list.selectedCategory) Modifier.focusRequester(selectedRow) else Modifier)
+                    .focusProperties { left = leftTarget; right = rightTarget() },
             )
         }
     }
@@ -241,28 +271,27 @@ private fun CategoryRow(category: UiCategory, selected: Boolean, onFocus: () -> 
 @Composable
 private fun ChannelList(
     list: ListUi,
+    state: LazyListState,
+    lastRow: FocusRequester,
     playingId: String?,
     favorites: Set<String>,
-    leftTarget: FocusRequester,
+    leftTarget: () -> FocusRequester,
     onFocus: (Channel) -> Unit,
     onPlay: (Channel) -> Unit,
     onToggleFavorite: (Channel) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The panel opens with the focus on the channel being watched.
-    val startIndex = remember { list.channels.indexOfFirst { it.id == playingId }.coerceAtLeast(0) }
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = (startIndex - 3).coerceAtLeast(0))
-    val startItem = remember { FocusRequester() }
+    // The panel opens with the focus on the channel being watched (the view model starts with it as "focused").
     var opened by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        runCatching { startItem.requestFocus() }
+        runCatching { lastRow.requestFocus() }
         opened = true
     }
     // Another category or another search starts from the top.
     LaunchedEffect(list.selectedCategory, list.query) { if (opened) state.scrollToItem(0) }
 
-    LazyColumn(modifier.focusRestorer().focusGroup(), state = state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        itemsIndexed(list.channels, key = { _, c -> c.id }) { index, channel ->
+    LazyColumn(modifier.focusGroup(), state = state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        itemsIndexed(list.channels, key = { _, c -> c.id }) { _, channel ->
             ChannelRow(
                 channel = channel,
                 playing = channel.id == playingId,
@@ -270,8 +299,8 @@ private fun ChannelList(
                 onFocus = { onFocus(channel) },
                 onPlay = { onPlay(channel) },
                 onToggleFavorite = { onToggleFavorite(channel) },
-                modifier = (if (!opened && index == startIndex) Modifier.focusRequester(startItem) else Modifier)
-                    .focusProperties { left = leftTarget },
+                modifier = (if (channel.id == list.focused?.id) Modifier.focusRequester(lastRow) else Modifier)
+                    .focusProperties { left = leftTarget() },
             )
         }
     }
@@ -321,7 +350,7 @@ private fun ChannelRow(
 private fun Details(
     list: ListUi,
     isFavorite: Boolean,
-    leftTarget: FocusRequester,
+    leftTarget: () -> FocusRequester,
     onPlay: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
@@ -356,11 +385,11 @@ private fun Details(
         // Stacked, full width: "Retirer des favoris" does not fit beside another button in this column.
         IpzButton(
             stringResource(R.string.watch), onPlay,
-            Modifier.fillMaxWidth().focusProperties { left = leftTarget }, primary = true, height = 40.dp,
+            Modifier.fillMaxWidth().focusProperties { left = leftTarget() }, primary = true, height = 40.dp,
         )
         IpzButton(
             stringResource(if (isFavorite) R.string.fav_remove else R.string.fav_add), onToggleFavorite,
-            Modifier.fillMaxWidth().focusProperties { left = leftTarget }, height = 40.dp,
+            Modifier.fillMaxWidth().focusProperties { left = leftTarget() }, height = 40.dp,
         )
     }
 }
