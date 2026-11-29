@@ -1,0 +1,14 @@
+.gradle/
+.kotlin/
+build/
+*/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+*.jks
+*.keystore
+keystore.properties
+tools/fake-xtream/media/
+captures/
+.superpowers/
