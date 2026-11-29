@@ -73,7 +73,7 @@ data class LoginInfo(
     val maxConnections: Int?,
 )
 
-private fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+internal fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
 
 /** Anything that is not the JSON we expect (an HTML error page, a truncated body) is an I/O failure. */
 private inline fun <T> readingJson(block: () -> T): T = try {
