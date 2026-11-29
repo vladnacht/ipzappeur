@@ -45,7 +45,7 @@
     <string name="fav_removed">Retiré des favoris</string>
     <string name="favorite">Dans vos favoris</string>
     <string name="up_next">À suivre à %1$s · %2$s</string>
-    <string name="list_summary">%1$s · %2$d chaînes</string>
+    <string name="list_summary">%1$s · %2$s</string>
     <string name="cat_favorites">Favoris</string>
     <string name="cat_all">Toutes</string>
     <string name="quality_4k">4K</string>
@@ -57,4 +57,34 @@
     <string name="hint_hide">Masquer la barre</string>
     <string name="loading_channels">Chargement des chaînes…</string>
     <string name="restored">Connexion rétablie</string>
+
+    <!-- Liste des chaînes -->
+    <string name="search_placeholder">Rechercher une chaîne</string>
+    <string name="search_results">Résultats</string>
+    <string name="search_empty">Aucune chaîne ne correspond.</string>
+    <string name="list_empty">Aucune chaîne dans cette liste.</string>
+    <string name="favorites_empty">Aucun favori pour l\'instant. Appui long sur OK sur une chaîne pour l\'ajouter.</string>
+    <string name="settings">Paramètres</string>
+    <plurals name="channels_count">
+        <item quantity="one">%1$d chaîne</item>
+        <item quantity="other">%1$d chaînes</item>
+    </plurals>
+    <string name="watch">Regarder</string>
+    <string name="fav_add">Ajouter aux favoris</string>
+    <string name="fav_remove">Retirer des favoris</string>
+    <string name="hint_watch">Regarder</string>
+    <string name="hint_columns">Catégories, chaînes, infos</string>
+    <string name="hint_close">Fermer la liste</string>
+
+    <!-- Flux interrompu -->
+    <string name="cut_title">Le flux a été interrompu</string>
+    <string name="cut_body_auto">Reconnexion automatique en cours. La chaîne reprendra toute seule dès que le serveur répond.</string>
+    <string name="cut_body_failed">Impossible de reprendre le flux pour l\'instant.</string>
+    <string name="cut_body_offline">La télé n\'a plus de connexion internet. La chaîne reprendra dès son retour.</string>
+    <string name="cut_attempt">Essai %1$d sur %2$d · nouvel essai dans %3$d s</string>
+    <string name="cut_attempt_now">Essai %1$d sur %2$d · connexion…</string>
+    <string name="cut_waiting_network">En attente du réseau…</string>
+    <string name="cut_retry">Réessayer maintenant</string>
+    <string name="cut_change">Changer de chaîne</string>
+    <string name="cut_footnote">Si cela se répète sur toutes les chaînes, le serveur de votre fournisseur est probablement hors ligne. Vérifiez aussi la connexion internet de la télé.</string>
 </resources>

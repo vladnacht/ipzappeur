@@ -2,21 +2,364 @@ package io.github.vladnacht.ipzappeur.ui.channels
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import io.github.vladnacht.ipzappeur.data.model.CAT_ALL
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Text
+import io.github.vladnacht.ipzappeur.R
+import io.github.vladnacht.ipzappeur.data.UiCategory
+import io.github.vladnacht.ipzappeur.data.model.CAT_FAVORITES
+import io.github.vladnacht.ipzappeur.data.model.Channel
+import io.github.vladnacht.ipzappeur.ui.common.FieldShape
+import io.github.vladnacht.ipzappeur.ui.common.FocusSurface
 import io.github.vladnacht.ipzappeur.ui.common.IpzButton
+import io.github.vladnacht.ipzappeur.ui.common.KeyHints
+import io.github.vladnacht.ipzappeur.ui.common.LogoTile
+import io.github.vladnacht.ipzappeur.ui.player.ListUi
 import io.github.vladnacht.ipzappeur.ui.player.PlayerViewModel
-import io.github.vladnacht.ipzappeur.ui.player.Scrim
+import io.github.vladnacht.ipzappeur.ui.player.ProgramProgress
+import io.github.vladnacht.ipzappeur.ui.player.categoryLabel
+import io.github.vladnacht.ipzappeur.ui.player.hourMinute
+import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
 
-// Placeholder until Task 10: one button that plays the first channel.
+private val PanelScrim = Color(0xE60B0F14)
+private val RowShape = RoundedCornerShape(8.dp)
+
+/**
+ * The one panel over the video: categories, channels, details of the focused channel.
+ * The video keeps playing behind it; nothing here opens a second stream.
+ */
 @Composable
 fun ChannelListPanel(vm: PlayerViewModel, onSettings: () -> Unit) {
-    BackHandler(onBack = vm::closeOverlay)
-    Box(Modifier.fillMaxSize().background(Scrim), contentAlignment = Alignment.Center) {
-        IpzButton("Lire la première chaîne", onClick = vm::playFirstForNow)
+    val list by vm.list.collectAsStateWithLifecycle()
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val favorites by vm.favorites.collectAsStateWithLifecycle()
+    val focusManager = LocalFocusManager.current
+    val categoryColumn = remember { FocusRequester() }
+    val channelColumn = remember { FocusRequester() }
+    val searchField = remember { FocusRequester() }
+    val searching = list.query.isNotBlank()
+
+    // Back first clears a search, then closes the panel.
+    BackHandler { if (list.query.isNotEmpty()) vm.setQuery("") else vm.closeOverlay() }
+
+    Column(
+        Modifier.fillMaxSize().background(PanelScrim).padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(Modifier.width(190.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SearchField(
+                    query = list.query,
+                    onQueryChange = vm::setQuery,
+                    onSearch = { focusManager.moveFocus(FocusDirection.Right) },
+                    modifier = Modifier.focusRequester(searchField),
+                )
+                CategoryList(
+                    list = list,
+                    onFocus = vm::selectCategory,
+                    onOpen = { runCatching { channelColumn.requestFocus() } },
+                    modifier = Modifier.weight(1f).focusRequester(categoryColumn),
+                )
+                FocusSurface(onClick = onSettings, modifier = Modifier.fillMaxWidth().height(36.dp), shape = RowShape) {
+                    Text(
+                        stringResource(R.string.settings),
+                        modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 12.dp),
+                        color = IpzColors.TextSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+            Column(Modifier.width(380.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val selected = list.categories.firstOrNull { it.id == list.selectedCategory }
+                val title = if (searching) stringResource(R.string.search_results) else categoryLabel(list.selectedCategory, selected?.name.orEmpty())
+                Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(title, color = IpzColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(pluralStringResource(R.plurals.channels_count, list.channels.size, list.channels.size), color = IpzColors.TextMuted, fontSize = 12.sp)
+                }
+                if (list.channels.isEmpty()) {
+                    val empty = when {
+                        searching -> R.string.search_empty
+                        list.selectedCategory == CAT_FAVORITES -> R.string.favorites_empty
+                        else -> R.string.list_empty
+                    }
+                    Text(stringResource(empty), modifier = Modifier.padding(10.dp), color = IpzColors.TextMuted, fontSize = 14.sp)
+                } else {
+                    ChannelList(
+                        list = list,
+                        playingId = ui.channel?.id,
+                        favorites = favorites,
+                        leftTarget = categoryColumn,
+                        onFocus = vm::setFocused,
+                        onPlay = { vm.tuneFromList(it, selected?.name.orEmpty()) },
+                        onToggleFavorite = vm::toggleFavorite,
+                        modifier = Modifier.weight(1f).focusRequester(channelColumn),
+                    )
+                }
+            }
+            Details(
+                list = list,
+                isFavorite = list.focused?.id?.let(favorites::contains) == true,
+                leftTarget = channelColumn,
+                onPlay = { list.focused?.let { vm.tuneFromList(it, list.categories.firstOrNull { c -> c.id == list.selectedCategory }?.name.orEmpty()) } },
+                onToggleFavorite = { vm.toggleFavorite(list.focused) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+        }
+        KeyHints(
+            stringResource(R.string.key_ok) to stringResource(R.string.hint_watch),
+            stringResource(R.string.key_leftright) to stringResource(R.string.hint_columns),
+            stringResource(R.string.key_ok_long) to stringResource(R.string.hint_fav),
+            stringResource(R.string.key_back) to stringResource(R.string.hint_close),
+        )
+    }
+}
+
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit, onSearch: () -> Unit, modifier: Modifier = Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    BasicTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+        singleLine = true,
+        textStyle = TextStyle(color = IpzColors.Text, fontSize = 14.sp),
+        cursorBrush = SolidColor(IpzColors.Accent),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        decorationBox = { inner ->
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(36.dp)
+                    .background(if (focused) IpzColors.SurfaceHigh else IpzColors.Surface, FieldShape)
+                    .then(if (focused) Modifier.border(2.dp, IpzColors.Text, FieldShape) else Modifier)
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (query.isEmpty()) Text(stringResource(R.string.search_placeholder), color = IpzColors.TextMuted, fontSize = 13.sp, maxLines = 1)
+                inner()
+            }
+        },
+    )
+}
+
+@Composable
+private fun CategoryList(list: ListUi, onFocus: (String) -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val selectedIndex = list.categories.indexOfFirst { it.id == list.selectedCategory }.coerceAtLeast(0)
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 3).coerceAtLeast(0))
+    val selectedItem = remember { FocusRequester() }
+    // Coming back into the column lands on the category that is open, never on a neighbour that would switch the list.
+    LazyColumn(
+        modifier.focusRestorer(selectedItem).focusGroup(),
+        state = state,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        itemsIndexed(list.categories, key = { _, c -> c.id }) { _, category ->
+            CategoryRow(
+                category = category,
+                selected = category.id == list.selectedCategory && list.query.isBlank(),
+                onFocus = { onFocus(category.id) },
+                onOpen = onOpen,
+                modifier = if (category.id == list.selectedCategory) Modifier.focusRequester(selectedItem) else Modifier,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CategoryRow(category: UiCategory, selected: Boolean, onFocus: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    FocusSurface(
+        onClick = onOpen,
+        modifier = modifier.fillMaxWidth().height(36.dp).onFocusChanged { if (it.isFocused) onFocus() },
+        shape = RowShape,
+        container = if (selected) IpzColors.SurfaceHigh else Color.Transparent,
+        contentColor = if (selected) IpzColors.Accent else IpzColors.Text,
+    ) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (category.id == CAT_FAVORITES) Text("★", color = IpzColors.Accent, fontSize = 13.sp)
+            Text(
+                categoryLabel(category.id, category.name),
+                modifier = Modifier.weight(1f),
+                fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(category.count.toString(), color = IpzColors.TextMuted, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun ChannelList(
+    list: ListUi,
+    playingId: String?,
+    favorites: Set<String>,
+    leftTarget: FocusRequester,
+    onFocus: (Channel) -> Unit,
+    onPlay: (Channel) -> Unit,
+    onToggleFavorite: (Channel) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // The panel opens with the focus on the channel being watched.
+    val startIndex = remember { list.channels.indexOfFirst { it.id == playingId }.coerceAtLeast(0) }
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = (startIndex - 3).coerceAtLeast(0))
+    val startItem = remember { FocusRequester() }
+    var opened by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        runCatching { startItem.requestFocus() }
+        opened = true
+    }
+    // Another category or another search starts from the top.
+    LaunchedEffect(list.selectedCategory, list.query) { if (opened) state.scrollToItem(0) }
+
+    LazyColumn(modifier.focusRestorer().focusGroup(), state = state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        itemsIndexed(list.channels, key = { _, c -> c.id }) { index, channel ->
+            ChannelRow(
+                channel = channel,
+                playing = channel.id == playingId,
+                favorite = channel.id in favorites,
+                onFocus = { onFocus(channel) },
+                onPlay = { onPlay(channel) },
+                onToggleFavorite = { onToggleFavorite(channel) },
+                modifier = (if (!opened && index == startIndex) Modifier.focusRequester(startItem) else Modifier)
+                    .focusProperties { left = leftTarget },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChannelRow(
+    channel: Channel,
+    playing: Boolean,
+    favorite: Boolean,
+    onFocus: () -> Unit,
+    onPlay: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FocusSurface(
+        onClick = onPlay,
+        onLongClick = onToggleFavorite,
+        modifier = modifier.fillMaxWidth().height(44.dp).onFocusChanged { if (it.isFocused) onFocus() },
+        shape = RowShape,
+    ) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                channel.number.toString(),
+                modifier = Modifier.width(46.dp),
+                color = if (playing) IpzColors.Accent else IpzColors.TextMuted,
+                fontSize = 14.sp, fontWeight = if (playing) FontWeight.Bold else FontWeight.Normal,
+                textAlign = TextAlign.End, maxLines = 1,
+            )
+            LogoTile(channel.logo, channel.name, 32.dp)
+            Text(
+                channel.name,
+                modifier = Modifier.weight(1f),
+                fontSize = 15.sp, fontWeight = if (playing) FontWeight.Bold else FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (favorite) Text("★", color = IpzColors.Accent, fontSize = 14.sp)
+        }
+    }
+}
+
+@Composable
+private fun Details(
+    list: ListUi,
+    isFavorite: Boolean,
+    leftTarget: FocusRequester,
+    onPlay: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val channel = list.focused
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (channel == null) return@Column
+        // The logo in large, never a second video stream: most subscriptions allow one connection.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .background(Color(0xFF0E1620), RoundedCornerShape(10.dp))
+                .border(1.dp, IpzColors.Divider, RoundedCornerShape(10.dp)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        ) {
+            LogoTile(channel.logo, channel.name, 72.dp)
+            Text("${channel.number} · ${channel.name}", color = IpzColors.TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        list.focusedNowNext?.now?.let { now ->
+            Text(now.title, color = IpzColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            ProgramProgress(list.focusedNowNext)
+        }
+        list.focusedNowNext?.next?.let { next ->
+            Text(
+                stringResource(R.string.up_next, hourMinute(next.start), next.title),
+                color = IpzColors.TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        // Stacked, full width: "Retirer des favoris" does not fit beside another button in this column.
+        IpzButton(
+            stringResource(R.string.watch), onPlay,
+            Modifier.fillMaxWidth().focusProperties { left = leftTarget }, primary = true, height = 40.dp,
+        )
+        IpzButton(
+            stringResource(if (isFavorite) R.string.fav_remove else R.string.fav_add), onToggleFavorite,
+            Modifier.fillMaxWidth().focusProperties { left = leftTarget }, height = 40.dp,
+        )
     }
 }

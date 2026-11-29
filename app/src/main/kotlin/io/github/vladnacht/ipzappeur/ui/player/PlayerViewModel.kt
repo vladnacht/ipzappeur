@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.vladnacht.ipzappeur.AppGraph
 import io.github.vladnacht.ipzappeur.R
+import io.github.vladnacht.ipzappeur.data.UiCategory
 import io.github.vladnacht.ipzappeur.data.epg.EpgCache
 import io.github.vladnacht.ipzappeur.data.model.Account
 import io.github.vladnacht.ipzappeur.data.model.CAT_ALL
@@ -50,6 +51,16 @@ data class PlayerUi(
     val broken: Boolean get() = playback is PlaybackState.Reconnecting || playback is PlaybackState.Failed
 }
 
+/** State of the channel list panel. [channels] is a category of the catalog, or the search results. */
+data class ListUi(
+    val categories: List<UiCategory> = emptyList(),
+    val selectedCategory: String = CAT_ALL,
+    val channels: List<Channel> = emptyList(),
+    val query: String = "",
+    val focused: Channel? = null,
+    val focusedNowNext: NowNext? = null,
+)
+
 class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
     private val prefs = graph.prefs
     private val repo = graph.repo
@@ -68,6 +79,11 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
     private val numberEntry = NumberEntry()
     private var inBackground = false
 
+    private val _list = MutableStateFlow(ListUi())
+    val list: StateFlow<ListUi> = _list
+
+    private var searchJob: Job? = null
+    private var focusEpgJob: Job? = null
     private var infoJob: Job? = null
     private var digitsJob: Job? = null
     private var toastJob: Job? = null
@@ -83,6 +99,9 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch {
             favorites.collect { favs -> _ui.update { it.copy(isFavorite = it.channel?.id?.let(favs::contains) == true) } }
         }
+        // A favorite toggled or a list refreshed while the panel is open shows at once.
+        viewModelScope.launch { favorites.collect { refreshList() } }
+        viewModelScope.launch { repo.catalog.collect { refreshList() } }
         // One line per channel change, read by the performance check before each release.
         viewModelScope.launch { controller.firstFrameMs.collect { Log.i("IpzPerf", "firstFrame=${it}ms") } }
     }
@@ -206,7 +225,71 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
     fun openList() {
         hideInfoBar()
         clearDigits()
+        val current = _ui.value
+        val categories = repo.categoriesForUi(favorites.value)
+        // Open on the list the current channel was picked from, when it still has channels.
+        val selected = categories.firstOrNull { it.id == current.zapCategoryId && it.count > 0 }?.id ?: CAT_ALL
+        _list.value = ListUi(
+            categories = categories,
+            selectedCategory = selected,
+            channels = repo.channelsIn(selected, favorites.value),
+            focused = current.channel,
+        )
         _ui.update { it.copy(overlay = Overlay.ChannelList) }
+    }
+
+    private fun refreshList() {
+        if (_ui.value.overlay != Overlay.ChannelList) return
+        val favs = favorites.value
+        _list.update {
+            it.copy(
+                categories = repo.categoriesForUi(favs),
+                channels = if (it.query.isBlank()) repo.channelsIn(it.selectedCategory, favs) else it.channels,
+            )
+        }
+    }
+
+    fun selectCategory(id: String) {
+        val current = _list.value
+        if (current.selectedCategory == id && current.query.isEmpty()) return
+        searchJob?.cancel()
+        _list.update { it.copy(selectedCategory = id, query = "", channels = repo.channelsIn(id, favorites.value)) }
+    }
+
+    fun setQuery(query: String) {
+        _list.update { it.copy(query = query) }
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_SETTLE_MS)
+            val channels = if (query.isBlank()) {
+                repo.channelsIn(_list.value.selectedCategory, favorites.value)
+            } else {
+                withContext(Dispatchers.Default) { repo.search(query) }
+            }
+            _list.update { it.copy(channels = channels) }
+        }
+    }
+
+    /** The programme of the focused channel is asked once the focus rests, not for every row passed. */
+    fun setFocused(channel: Channel) {
+        if (_list.value.focused?.id == channel.id) return
+        _list.update { it.copy(focused = channel, focusedNowNext = null) }
+        focusEpgJob?.cancel()
+        focusEpgJob = viewModelScope.launch {
+            delay(FOCUS_EPG_MS)
+            val nowNext = epg?.get(channel.id) ?: return@launch
+            _list.update { if (it.focused?.id == channel.id) it.copy(focusedNowNext = nowNext) else it }
+        }
+    }
+
+    /** Plays a channel picked in the panel; up and down then stay inside the list it came from. */
+    fun tuneFromList(channel: Channel, categoryName: String) {
+        val list = _list.value
+        if (list.query.isBlank()) {
+            tune(channel, list.selectedCategory, categoryName, list.channels)
+        } else {
+            tune(channel, CAT_ALL, "", repo.channelsIn(CAT_ALL, emptySet()))
+        }
     }
 
     /** Leaving a panel returns to the video; with nothing playing yet there is only the way out. */
@@ -224,12 +307,6 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
     }
 
     fun retryNow() = controller.retryNow()
-
-    // Temporary, removed with the placeholder panel in Task 10.
-    fun playFirstForNow() {
-        val all = repo.channelsIn(CAT_ALL, emptySet())
-        all.firstOrNull()?.let { tune(it, CAT_ALL, "", all) }
-    }
 
     /** In the background the stream is closed: no bandwidth used, and the provider's single connection is freed. */
     fun onBackground() {
@@ -300,7 +377,7 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
     }
 
     private fun cancelTimers() {
-        listOf(infoJob, digitsJob, toastJob, tuneJob, epgJob).forEach { it?.cancel() }
+        listOf(infoJob, digitsJob, toastJob, tuneJob, epgJob, searchJob, focusEpgJob).forEach { it?.cancel() }
     }
 
     private companion object {
@@ -308,5 +385,7 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
         const val DIGITS_COMMIT_MS = 2_000L
         const val TOAST_MS = 2_000L
         const val ZAP_SETTLE_MS = 300L
+        const val SEARCH_SETTLE_MS = 200L
+        const val FOCUS_EPG_MS = 300L
     }
 }

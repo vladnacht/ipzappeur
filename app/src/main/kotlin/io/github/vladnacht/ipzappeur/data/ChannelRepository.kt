@@ -53,7 +53,8 @@ class ChannelRepository(
             Catalog(
                 savedAt = clock(),
                 categories = playlist.categories.filterNot { it.adult },
-                channels = playlist.channels.filterNot { it.adult }.sortedBy { it.number },
+                // Ids are list keys in the UI: a playlist that lists a stream twice keeps the first.
+                channels = playlist.channels.filterNot { it.adult }.distinctBy { it.id }.sortedBy { it.number },
             )
         }
         withContext(Dispatchers.IO) { cache.write(Cached(fresh.savedAt!!, fresh.categories, fresh.channels)) }

@@ -110,4 +110,12 @@ class ChannelRepositoryTest {
         assertTrue(r.catalog.value.channels.isEmpty())
         assertFalse(f.exists())
     }
+
+    @Test
+    fun duplicateIdsAreDroppedSoListKeysStayUnique() = runTest {
+        val r = repo(tmp)
+        r.refresh { Playlist(listOf(sport), listOf(a, a.copy(name = "Doublon"), b)) }
+        assertEquals(listOf("102", "101"), r.catalog.value.channels.map { it.id })
+        assertEquals("Canal Sport 1", r.byId("101")?.name)
+    }
 }
