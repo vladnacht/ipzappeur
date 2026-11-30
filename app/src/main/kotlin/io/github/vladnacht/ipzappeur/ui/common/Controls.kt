@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -103,6 +104,7 @@ fun IpzTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
     password: Boolean = false,
+    onDone: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     Column(modifier) {
@@ -123,6 +125,11 @@ fun IpzTextField(
                 keyboardType = keyboardType,
                 imeAction = imeAction,
             ),
+            // "Done" on the last field closes the keyboard and submits, so the button need not be reached.
+            keyboardActions = if (onDone == null) KeyboardActions.Default else KeyboardActions(onDone = {
+                defaultKeyboardAction(ImeAction.Done)
+                onDone()
+            }),
             visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
             decorationBox = { inner ->
                 Box(
@@ -145,6 +152,7 @@ fun IpzTextField(
 /** The remote keys that do something on the current screen, in the mockup's style. */
 @Composable
 fun KeyHints(vararg hints: Pair<String, String>, modifier: Modifier = Modifier) {
+    if (LocalTouchUi.current) return // remote keys mean nothing under a finger
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         hints.forEach { (key, action) ->
             Text(

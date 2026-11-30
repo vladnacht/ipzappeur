@@ -21,7 +21,7 @@
             android:name=".MainActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|screenSize|screenLayout|orientation|uiMode"
             android:exported="true"
-            android:screenOrientation="landscape"
+            android:screenOrientation="sensorLandscape"
             android:windowSoftInputMode="adjustPan">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -59,7 +59,9 @@ import io.github.vladnacht.ipzappeur.ui.common.FieldShape
 import io.github.vladnacht.ipzappeur.ui.common.FocusSurface
 import io.github.vladnacht.ipzappeur.ui.common.IpzButton
 import io.github.vladnacht.ipzappeur.ui.common.KeyHints
+import io.github.vladnacht.ipzappeur.ui.common.LocalTouchUi
 import io.github.vladnacht.ipzappeur.ui.common.LogoTile
+import io.github.vladnacht.ipzappeur.ui.common.safeArea
 import io.github.vladnacht.ipzappeur.ui.player.ListUi
 import io.github.vladnacht.ipzappeur.ui.player.PlayerViewModel
 import io.github.vladnacht.ipzappeur.ui.player.ProgramProgress
@@ -111,7 +113,7 @@ fun ChannelListPanel(vm: PlayerViewModel, onSettings: () -> Unit) {
     BackHandler { if (list.query.isNotEmpty()) vm.setQuery("") else vm.closeOverlay() }
 
     Column(
-        Modifier.fillMaxSize().background(PanelScrim).padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 16.dp),
+        Modifier.fillMaxSize().background(PanelScrim).safeArea().padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -184,6 +186,12 @@ fun ChannelListPanel(vm: PlayerViewModel, onSettings: () -> Unit) {
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
+        if (LocalTouchUi.current) {
+            // No Back key under the thumb: a visible way out, where the key hints sit on a TV.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                IpzButton(stringResource(R.string.close), onClick = vm::closeOverlay, height = 36.dp)
+            }
+        }
         KeyHints(
             stringResource(R.string.key_ok) to stringResource(R.string.hint_watch),
             stringResource(R.string.key_leftright) to stringResource(R.string.hint_columns),
@@ -250,7 +258,11 @@ private fun CategoryList(
 @Composable
 private fun CategoryRow(category: UiCategory, selected: Boolean, onFocus: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     FocusSurface(
-        onClick = onOpen,
+        // A tap has no focus to move first: it selects the category itself, then enters its list.
+        onClick = {
+            onFocus()
+            onOpen()
+        },
         modifier = modifier.fillMaxWidth().height(36.dp).onFocusChanged { if (it.isFocused) onFocus() },
         shape = RowShape,
         container = if (selected) IpzColors.SurfaceHigh else Color.Transparent,

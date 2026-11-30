@@ -3,6 +3,8 @@ package io.github.vladnacht.ipzappeur.ui.player
 import android.view.SurfaceView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
@@ -27,6 +30,7 @@ import androidx.tv.material3.Text
 import io.github.vladnacht.ipzappeur.R
 import io.github.vladnacht.ipzappeur.player.PlaybackState
 import io.github.vladnacht.ipzappeur.player.PlayerController
+import io.github.vladnacht.ipzappeur.player.swipeToZap
 import io.github.vladnacht.ipzappeur.ui.channels.ChannelListPanel
 import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
 
@@ -78,12 +82,38 @@ fun PlayerScreen(vm: PlayerViewModel, controller: PlayerController, onSettings: 
 
         if (!hasPicture) Box(Modifier.fillMaxSize().background(Color.Black))
 
+        // Touch on the video itself, under every panel: a tap for the info bar, a long vertical
+        // swipe to change channel. Buttons drawn above take their own taps first.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) { detectTapGestures(onTap = { vm.onVideoTap() }) }
+                .pointerInput(Unit) {
+                    var total = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = { total = 0f },
+                        onDragCancel = { total = 0f },
+                        onDragEnd = { vm.onVideoSwipe(swipeToZap(total, size.height)) },
+                    ) { _, dragAmount -> total += dragAmount }
+                },
+        )
+
         if (ui.loading) Text(stringResource(R.string.loading_channels), color = IpzColors.TextMuted, fontSize = 15.sp)
 
         BackHandler(enabled = !ui.loading && ui.overlay == Overlay.None && !ui.broken, onBack = vm::onBack)
 
         if (ui.overlay == Overlay.None && !ui.broken) {
-            if (ui.infoBar) InfoBar(ui, if (hasPicture) video.height else 0, Modifier.align(Alignment.BottomCenter))
+            if (ui.infoBar) {
+                InfoBar(
+                    ui, if (hasPicture) video.height else 0, Modifier.align(Alignment.BottomCenter),
+                    onChannels = vm::openList,
+                    onFavorite = {
+                        vm.toggleFavorite()
+                        vm.showInfoBar()
+                    },
+                    onSettings = onSettings,
+                )
+            }
             ui.pendingDigits?.let { NumberOverlay(it, Modifier.align(Alignment.TopEnd)) }
         }
 

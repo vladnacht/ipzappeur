@@ -1,16 +1,22 @@
 package io.github.vladnacht.ipzappeur
 
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.vladnacht.ipzappeur.ui.AppNav
 import io.github.vladnacht.ipzappeur.ui.AppViewModel
 import io.github.vladnacht.ipzappeur.ui.Screen
+import io.github.vladnacht.ipzappeur.ui.common.LocalTouchUi
 import io.github.vladnacht.ipzappeur.ui.player.PlayerViewModel
 import io.github.vladnacht.ipzappeur.ui.theme.IpzTheme
 
@@ -27,11 +33,34 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        hideSystemBars()
         setContent {
-            IpzTheme {
-                AppNav(graph, appVm, player = { playerVm }, onExit = ::finish)
+            CompositionLocalProvider(LocalTouchUi provides touchUi) {
+                IpzTheme {
+                    AppNav(graph, appVm, player = { playerVm }, onExit = ::finish)
+                }
             }
         }
+    }
+
+    // A phone or tablet: touchscreen, and not a TV.
+    private val touchUi: Boolean by lazy {
+        packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) &&
+            !packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    }
+
+    /** On a phone the app runs full screen, like any video player; a swipe from the edge brings the bars back. */
+    private fun hideSystemBars() {
+        if (!touchUi) return
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
     }
 
     // Leaving the app (Home, another input, the exit dialog) closes the stream; coming back reopens it.
