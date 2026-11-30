@@ -59,6 +59,9 @@ class PlayerController(
             // Small buffers: the app must stay light on a 1 GB box, and live TV has nothing to rewind to.
             DefaultLoadControl.Builder()
                 .setBufferDurationsMs(MIN_BUFFER_MS, MAX_BUFFER_MS, 1_500, 3_000)
+                // A 20 Mbps channel would otherwise hold 75 MB for its 30 seconds: cap by size, size wins.
+                .setTargetBufferBytes(MAX_BUFFER_BYTES)
+                .setPrioritizeTimeOverSizeThresholds(false)
                 .setBackBuffer(0, false)
                 .build(),
         )
@@ -142,11 +145,6 @@ class PlayerController(
         player.stop()
         player.clearMediaItems()
         _state.value = PlaybackState.Idle
-    }
-
-    fun release() {
-        cancelJobs()
-        player.release()
     }
 
     private fun open() {
@@ -235,6 +233,7 @@ class PlayerController(
     private companion object {
         const val MIN_BUFFER_MS = 5_000
         const val MAX_BUFFER_MS = 30_000
+        const val MAX_BUFFER_BYTES = 32 * 1024 * 1024
         const val STALL_MS = 10_000L
     }
 }

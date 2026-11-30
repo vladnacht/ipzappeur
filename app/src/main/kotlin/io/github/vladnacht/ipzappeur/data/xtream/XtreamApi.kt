@@ -39,6 +39,12 @@ fun normalizeServerUrl(input: String): String {
     return "${uri.scheme.lowercase()}://$host$port"
 }
 
+/** A playlist link typed without its scheme gets http://, like the server address. */
+fun normalizePlaylistUrl(input: String): String {
+    val trimmed = input.trim()
+    return if ("://" in trimmed) trimmed else "http://$trimmed"
+}
+
 class XtreamUrls(val server: String, val username: String, val password: String) {
 
     fun playerApi(action: String? = null, params: Map<String, String> = emptyMap()): String = buildString {
@@ -71,7 +77,10 @@ data class LoginInfo(
     val expiresAt: Long?,
     val allowedFormats: List<String>,
     val maxConnections: Int?,
-)
+) {
+    /** Panels that send no status at all are taken as active: refusing them would lock the user out. */
+    val active: Boolean get() = status.isBlank() || status.equals("Active", ignoreCase = true)
+}
 
 internal fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
 
@@ -92,7 +101,7 @@ private fun parseRoot(body: String): JsonElement = readingJson {
 fun parseLogin(body: String): LoginInfo {
     val user = (parseRoot(body) as? JsonObject)?.get("user_info") as? JsonObject
     return LoginInfo(
-        auth = user?.get("auth").text() == "1",
+        auth = user?.get("auth").text().let { it == "1" || it.equals("true", ignoreCase = true) },
         status = user?.get("status").text().orEmpty(),
         expiresAt = user?.get("exp_date").text()?.toLongOrNull(),
         allowedFormats = (user?.get("allowed_output_formats") as? JsonArray).orEmpty().mapNotNull { it.text() },

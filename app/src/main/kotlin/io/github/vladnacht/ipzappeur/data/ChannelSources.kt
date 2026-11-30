@@ -25,11 +25,10 @@ class M3uChannelSource(private val http: OkHttpClient, private val url: String) 
         } catch (e: IllegalArgumentException) {
             throw IOException("Adresse invalide", e)
         }
-        // shortcut: the whole playlist is read as one string (about 10 MB for 30 000 channels); parse line by line from the stream if that ever hurts a small box.
-        val text = http.newCall(request).execute().use { response ->
+        http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            response.body.string()
+            // Parsed straight from the network, line by line: real playlists run to tens of megabytes.
+            M3uParser.parse(response.body.charStream())
         }
-        M3uParser.parse(text)
     }
 }

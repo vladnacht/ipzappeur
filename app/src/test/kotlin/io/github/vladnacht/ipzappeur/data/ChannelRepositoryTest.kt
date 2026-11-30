@@ -1,5 +1,9 @@
 package io.github.vladnacht.ipzappeur.data
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.async
+import kotlinx.coroutines.CompletableDeferred
 import io.github.vladnacht.ipzappeur.data.model.CAT_ALL
 import io.github.vladnacht.ipzappeur.data.model.CAT_FAVORITES
 import io.github.vladnacht.ipzappeur.data.model.Category
@@ -15,6 +19,7 @@ import org.junit.Test
 import java.io.File
 import java.io.IOException
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ChannelRepositoryTest {
     private val sport = Category("1", "Sport")
     private val adult = Category("39", "XXX", adult = true)
@@ -117,5 +122,37 @@ class ChannelRepositoryTest {
         r.refresh { Playlist(listOf(sport), listOf(a, a.copy(name = "Doublon"), b)) }
         assertEquals(listOf("102", "101"), r.catalog.value.channels.map { it.id })
         assertEquals("Canal Sport 1", r.byId("101")?.name)
+    }
+
+    @Test
+    fun duplicateCategoriesAreDroppedSoListKeysStayUnique() = runTest {
+        val r = repo(tmp)
+        r.refresh { Playlist(listOf(sport, sport.copy(name = "Sport bis"), adult), listOf(a, b)) }
+        assertEquals(listOf("1"), r.catalog.value.categories.map { it.id })
+        assertEquals(listOf(CAT_FAVORITES, CAT_ALL, "1"), r.categoriesForUi(emptySet()).map { it.id })
+    }
+
+    @Test
+    fun providerCategoriesCannotCollideWithTheBuiltInLists() = runTest {
+        val r = repo(tmp)
+        r.refresh { Playlist(listOf(Category("all", "all"), Category("fav", "fav")), listOf(a.copy(categoryId = "all"), b.copy(categoryId = "fav"))) }
+        val ids = r.categoriesForUi(emptySet()).map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertEquals(4, ids.size)
+    }
+
+    @Test
+    fun aRefreshThatFinishesAfterALogoutLeavesNothingBehind() = runTest {
+        val f = tmp
+        val r = repo(f)
+        val gate = CompletableDeferred<Unit>()
+        val refresh = async { r.refresh { gate.await(); playlist } }
+        runCurrent()
+        r.clear()
+        gate.complete(Unit)
+        assertTrue(refresh.await().isFailure)
+        assertTrue(r.catalog.value.channels.isEmpty())
+        assertFalse(f.exists())
+        assertFalse(File(f.parentFile, f.name + ".tmp").exists())
     }
 }

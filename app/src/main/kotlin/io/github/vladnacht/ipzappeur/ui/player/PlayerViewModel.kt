@@ -77,7 +77,9 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
     private var zapList: List<Channel> = emptyList()
     private var zapIndex = -1
     private val numberEntry = NumberEntry()
-    private var inBackground = false
+    // The stream may only run while the app is on screen and on the player: see startStream().
+    private var appStopped = false
+    private var inSettings = false
 
     private val _list = MutableStateFlow(ListUi())
     val list: StateFlow<ListUi> = _list
@@ -108,7 +110,7 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
 
     private suspend fun onAccount(newAccount: Account?) {
         cancelTimers()
-        inBackground = false
+        inSettings = false
         account = newAccount
         if (newAccount == null) {
             controller.stop()
@@ -135,7 +137,19 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
         zapList = fromList
         zapIndex = fromList.indexOfFirst { it.id == channel.id }
         show(channel, categoryId, categoryName)
+        startStream(account, channel)
+    }
+
+    /**
+     * The only place a stream is opened. Never in the background or behind the settings: a timer
+     * that fires after Home was pressed must not start audio over the launcher or hold the
+     * provider's single connection.
+     */
+    private fun startStream(account: Account, channel: Channel) {
+        if (appStopped || inSettings) return
         controller.play(account, channel, format.value)
+        // Saved here, once the user has settled, not for every channel passed while holding the key.
+        viewModelScope.launch { prefs.setLastChannelId(channel.id) }
     }
 
     private fun show(channel: Channel, categoryId: String, categoryName: String) {
@@ -147,7 +161,6 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
                 zapCategoryId = categoryId, zapCategoryName = categoryName, zapCount = zapList.size,
             )
         }
-        viewModelScope.launch { prefs.setLastChannelId(channel.id) }
         showInfoBar()
         epgJob?.cancel()
         epgJob = viewModelScope.launch {
@@ -168,7 +181,7 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
         tuneJob?.cancel()
         tuneJob = viewModelScope.launch {
             delay(ZAP_SETTLE_MS)
-            controller.play(account, channel, format.value)
+            startStream(account, channel)
         }
     }
 
@@ -316,28 +329,59 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
      * would stall and retry in a loop, and the provider's single connection is better freed.
      */
     fun enterSettings() {
+        inSettings = true
         _ui.update { if (it.channel != null) it.copy(overlay = Overlay.None) else it }
-        onBackground()
+        pauseStream()
+    }
+
+    fun leaveSettings() {
+        inSettings = false
+        resumeStream()
     }
 
     /** In the background the stream is closed: no bandwidth used, and the provider's single connection is freed. */
-    fun onBackground() {
-        inBackground = true
+    fun onAppStop() {
+        appStopped = true
+        pauseStream()
+    }
+
+    fun onAppStart() {
+        appStopped = false
+        resumeStream()
+    }
+
+    private fun pauseStream() {
         tuneJob?.cancel()
+        clearDigits()
         controller.stop()
     }
 
-    fun onForeground() {
-        if (!inBackground) return
-        inBackground = false
+    private fun resumeStream() {
         val account = account ?: return
         val channel = _ui.value.channel ?: return
-        controller.play(account, channel, format.value)
+        if (appStopped || inSettings || controller.state.value !is PlaybackState.Idle) return
+        startStream(account, channel)
         showInfoBar()
     }
 
     /** True while the remote drives the video directly, with no panel or card in the way. */
     fun wantsRawKeys(): Boolean = _ui.value.let { !it.loading && it.overlay == Overlay.None && !it.broken }
+
+    /**
+     * On the interruption card the buttons keep OK, Left and Right, but up, down, CH+/CH- and the
+     * digits still change channel: landing on a dead channel must not trap the user.
+     */
+    fun handleKeyOnCard(keyCode: Int): Boolean {
+        val ui = _ui.value
+        if (ui.loading || ui.overlay != Overlay.None || !ui.broken) return false
+        return when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_CHANNEL_DOWN,
+            in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9,
+            in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9 -> handleKey(keyCode, longPress = false)
+            else -> false
+        }
+    }
 
     /**
      * Remote keys on the bare video (Back aside, see [onBack]). Everything works with the arrows and OK; digits,

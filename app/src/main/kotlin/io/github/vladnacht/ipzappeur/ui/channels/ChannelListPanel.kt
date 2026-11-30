@@ -282,13 +282,16 @@ private fun ChannelList(
     modifier: Modifier = Modifier,
 ) {
     // The panel opens with the focus on the channel being watched (the view model starts with it as "focused").
-    var opened by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        runCatching { lastRow.requestFocus() }
-        opened = true
+    LaunchedEffect(Unit) { runCatching { lastRow.requestFocus() } }
+    // Another category or another search starts from the top; opening the panel does not.
+    var shown by remember { mutableStateOf(list.selectedCategory to list.query) }
+    LaunchedEffect(list.selectedCategory, list.query) {
+        val now = list.selectedCategory to list.query
+        if (now != shown) {
+            shown = now
+            state.scrollToItem(0)
+        }
     }
-    // Another category or another search starts from the top.
-    LaunchedEffect(list.selectedCategory, list.query) { if (opened) state.scrollToItem(0) }
 
     LazyColumn(modifier.focusGroup(), state = state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         itemsIndexed(list.channels, key = { _, c -> c.id }) { _, channel ->

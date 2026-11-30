@@ -7,6 +7,8 @@ import io.github.vladnacht.ipzappeur.data.ChannelSource
 import io.github.vladnacht.ipzappeur.data.M3uChannelSource
 import io.github.vladnacht.ipzappeur.data.XtreamChannelSource
 import io.github.vladnacht.ipzappeur.data.Prefs
+import io.github.vladnacht.ipzappeur.data.createPrefsStore
+import androidx.datastore.preferences.preferencesDataStoreFile
 import io.github.vladnacht.ipzappeur.data.epg.EpgCache
 import io.github.vladnacht.ipzappeur.data.epg.parseShortEpg
 import io.github.vladnacht.ipzappeur.data.model.Account
@@ -33,7 +35,7 @@ class AppGraph(private val app: Application) {
             .build()
     }
 
-    val prefs: Prefs by lazy { Prefs(app) }
+    val prefs: Prefs by lazy { Prefs(createPrefsStore(app.preferencesDataStoreFile("ipzappeur"))) }
 
     val repo: ChannelRepository by lazy {
         ChannelRepository(ChannelCache(File(app.filesDir, "channels.json"), XtreamJson))

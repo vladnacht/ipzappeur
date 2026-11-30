@@ -36,6 +36,10 @@ class ChannelRepository(
     @Volatile
     private var index = Index(empty)
 
+    // Bumped by clear(): a refresh that started before a logout must not bring the list back.
+    @Volatile
+    private var generation = 0
+
     private fun publish(catalog: Catalog) {
         index = Index(catalog)
         _catalog.value = catalog
@@ -48,16 +52,24 @@ class ChannelRepository(
 
     /** On failure the previous catalog stays in place, so a provider outage never empties the list. */
     suspend fun refresh(source: ChannelSource): Result<Unit> = try {
+        val startedIn = generation
         val playlist = source.fetch()
         val fresh = withContext(Dispatchers.Default) {
             Catalog(
                 savedAt = clock(),
-                categories = playlist.categories.filterNot { it.adult },
+                // Providers do send the same category twice; ids are list keys in the UI.
+                categories = playlist.categories.filterNot { it.adult }.distinctBy { it.id },
                 // Ids are list keys in the UI: a playlist that lists a stream twice keeps the first.
                 channels = playlist.channels.filterNot { it.adult }.distinctBy { it.id }.sortedBy { it.number },
             )
         }
+        check(generation == startedIn) { "Déconnexion pendant l'actualisation" }
         withContext(Dispatchers.IO) { cache.write(Cached(fresh.savedAt!!, fresh.categories, fresh.channels)) }
+        if (generation != startedIn) {
+            // Logged out while the file was being written: the list holds stream URLs, it must not stay.
+            cache.delete()
+            error("Déconnexion pendant l'actualisation")
+        }
         publish(fresh)
         Result.success(Unit)
     } catch (e: CancellationException) {
@@ -72,6 +84,7 @@ class ChannelRepository(
     }
 
     fun clear() {
+        generation++
         cache.delete()
         publish(empty)
     }

@@ -4,23 +4,28 @@ import io.github.vladnacht.ipzappeur.data.model.Category
 import io.github.vladnacht.ipzappeur.data.model.Channel
 import io.github.vladnacht.ipzappeur.data.model.Playlist
 import io.github.vladnacht.ipzappeur.data.xtream.isAdultName
+import java.io.Reader
+import java.io.StringReader
 
 object M3uParser {
     private const val DEFAULT_GROUP = "Autres"
     private val attribute = Regex("""(\S+?)="(.*?)"""")
 
-    /** @throws IllegalArgumentException when the text is not an M3U playlist. */
-    fun parse(text: String): Playlist {
-        val body = text.removePrefix("﻿")
-        require(body.trimStart().startsWith("#EXTM3U")) { "Ce lien n'est pas une playlist M3U" }
+    fun parse(text: String): Playlist = parse(StringReader(text))
+
+    /**
+     * Reads the playlist line by line, so a provider's 50 MB list never sits in memory as one string.
+     * @throws IllegalArgumentException when the content is not an M3U playlist.
+     */
+    fun parse(reader: Reader): Playlist {
+        val lines = reader.buffered().lineSequence().map { it.removePrefix("\uFEFF").trim() }.filter { it.isNotEmpty() }.iterator()
+        require(lines.hasNext() && lines.next().startsWith("#EXTM3U")) { "Ce lien n'est pas une playlist M3U" }
 
         val channels = ArrayList<Channel>()
         val categories = LinkedHashMap<String, Category>()
         var pending: String? = null
-        for (raw in body.lineSequence()) {
-            val line = raw.trim()
+        for (line in lines) {
             when {
-                line.isEmpty() -> Unit
                 line.startsWith("#EXTINF") -> pending = line
                 line.startsWith("#") -> Unit
                 pending != null -> {
@@ -37,7 +42,7 @@ object M3uParser {
                         categoryId = group,
                         epgId = attrs["tvg-id"]?.takeIf { it.isNotBlank() },
                         adult = category.adult,
-                        url = line,
+                        // The id already is the stream URL: storing it twice would double the list in memory.
                     )
                 }
             }

@@ -3,7 +3,7 @@ package io.github.vladnacht.ipzappeur.data.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** [id] is the Xtream stream id, or the stream URL for an M3U playlist. [url] is only set for M3U. */
+/** [id] is the Xtream stream id, or the stream URL itself for an M3U playlist. */
 @Serializable
 data class Channel(
     val id: String,
@@ -47,5 +47,7 @@ data class Playlist(val categories: List<Category>, val channels: List<Channel>)
 
 enum class StreamFormat { AUTO, HLS, TS }
 
-const val CAT_FAVORITES = "fav"
-const val CAT_ALL = "all"
+// Ids of the two built-in lists. The leading NUL keeps them apart from any provider category,
+// even an M3U group literally named "all" or "fav": category ids are list keys and must be unique.
+const val CAT_FAVORITES = "\u0000fav"
+const val CAT_ALL = "\u0000all"

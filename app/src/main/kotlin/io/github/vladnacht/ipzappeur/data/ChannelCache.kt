@@ -21,9 +21,10 @@ class ChannelCache(private val file: File, private val json: Json) {
         file.inputStream().buffered().use { json.decodeFromStream<Cached>(it) }
     }.getOrNull()
 
+    private val tmp = File(file.parentFile, file.name + ".tmp")
+
     fun write(cached: Cached) {
         // Write beside the file then rename, so a kill mid-write never leaves a truncated cache.
-        val tmp = File(file.parentFile, file.name + ".tmp")
         tmp.outputStream().buffered().use { json.encodeToStream(cached, it) }
         if (!tmp.renameTo(file)) {
             file.delete()
@@ -33,5 +34,6 @@ class ChannelCache(private val file: File, private val json: Json) {
 
     fun delete() {
         file.delete()
+        tmp.delete()
     }
 }

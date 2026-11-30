@@ -37,7 +37,7 @@ fun AppNav(graph: AppGraph, app: AppViewModel, player: () -> PlayerViewModel, on
                 viewModel { SettingsViewModel(graph) },
                 onBack = {
                     app.go(Screen.Player)
-                    player().onForeground()
+                    player().leaveSettings()
                 },
             )
         }

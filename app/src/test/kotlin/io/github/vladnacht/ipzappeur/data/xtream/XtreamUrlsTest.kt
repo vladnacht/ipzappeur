@@ -39,4 +39,10 @@ class XtreamUrlsTest {
         assertThrows(IllegalArgumentException::class.java) { normalizeServerUrl("http://") }
         assertThrows(IllegalArgumentException::class.java) { normalizeServerUrl("pas une adresse") }
     }
+
+    @Test
+    fun playlistLinkGetsASchemeWhenMissing() {
+        assertEquals("http://exemple.com/get.php?username=a&password=b", normalizePlaylistUrl(" exemple.com/get.php?username=a&password=b "))
+        assertEquals("https://exemple.com/liste.m3u", normalizePlaylistUrl("https://exemple.com/liste.m3u"))
+    }
 }

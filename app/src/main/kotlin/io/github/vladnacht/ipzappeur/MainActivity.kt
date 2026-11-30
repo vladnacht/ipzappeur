@@ -40,19 +40,21 @@ class MainActivity : ComponentActivity() {
     // The player itself is never released: it belongs to the process and is reused if the activity returns.
     override fun onStop() {
         super.onStop()
-        playerVm.onBackground()
+        playerVm.onAppStop()
     }
 
     override fun onStart() {
         super.onStart()
-        if (appVm.screen.value == Screen.Player) playerVm.onForeground()
+        playerVm.onAppStart()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val onBareVideo = appVm.screen.value == Screen.Player && playerVm.wantsRawKeys()
         if (!onBareVideo) {
             centerDown = false
-            return super.dispatchKeyEvent(event)
+            val zapFromCard = appVm.screen.value == Screen.Player &&
+                event.action == KeyEvent.ACTION_DOWN && playerVm.handleKeyOnCard(event.keyCode)
+            return zapFromCard || super.dispatchKeyEvent(event)
         }
         val down = event.action == KeyEvent.ACTION_DOWN
         return when (event.keyCode) {

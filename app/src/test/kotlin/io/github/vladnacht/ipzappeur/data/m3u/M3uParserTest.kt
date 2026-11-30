@@ -28,7 +28,7 @@ class M3uParserTest {
         assertEquals(
             Channel(
                 id = "http://s/live/u/p/101.ts", number = 124, name = "Canal Sport 1", logo = "http://l/cs1.png",
-                categoryId = "Sport", epgId = "cs1.fr", url = "http://s/live/u/p/101.ts",
+                categoryId = "Sport", epgId = "cs1.fr",
             ),
             p.channels[0],
         )
@@ -50,5 +50,18 @@ class M3uParserTest {
     fun acceptsUnixLineEndingsAndNoBom() {
         val p = M3uParser.parse("#EXTM3U\n#EXTINF:-1,Une\nhttp://x/1.ts\n")
         assertEquals(listOf("Une"), p.channels.map { it.name })
+    }
+
+    @Test
+    fun readsFromAStreamLineByLine() {
+        val p = M3uParser.parse(java.io.StringReader(m3u))
+        assertEquals(4, p.channels.size)
+        assertEquals("Canal Sport 1", p.channels[0].name)
+    }
+
+    @Test
+    fun rejectsAStreamThatIsNotAPlaylist() {
+        assertThrows(IllegalArgumentException::class.java) { M3uParser.parse(java.io.StringReader("<html>\n<body>")) }
+        assertThrows(IllegalArgumentException::class.java) { M3uParser.parse(java.io.StringReader("")) }
     }
 }

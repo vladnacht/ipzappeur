@@ -84,4 +84,17 @@ class XtreamParseTest {
         assertFalse(isAdultName("Sport"))
         assertFalse(isAdultName("Enfants"))
     }
+
+    @Test
+    fun authSentAsBooleanIsAccepted() =
+        assertTrue(parseLogin("""{"user_info":{"auth":true,"status":"Active"}}""").auth)
+
+    @Test
+    fun accountIsActiveUnlessTheProviderSaysOtherwise() {
+        assertTrue(parseLogin("""{"user_info":{"auth":1,"status":"Active"}}""").active)
+        assertTrue(parseLogin("""{"user_info":{"auth":1,"status":"active"}}""").active)
+        assertTrue(parseLogin("""{"user_info":{"auth":1}}""").active)
+        assertFalse(parseLogin("""{"user_info":{"auth":1,"status":"Expired"}}""").active)
+        assertFalse(parseLogin("""{"user_info":{"auth":1,"status":"Banned"}}""").active)
+    }
 }

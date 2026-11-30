@@ -29,11 +29,19 @@ import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
 
 val Scrim = Color(0xD90B0F14)
 
-/** A yes/no question over the screen. The safe answer has the focus, and Back gives it. */
+/** A yes/no question over the screen. Back always gives the safe answer; [focusAct] puts the focus on the other one. */
 @Composable
-fun ConfirmDialog(title: String, safeLabel: String, actLabel: String, onSafe: () -> Unit, onAct: () -> Unit) {
+fun ConfirmDialog(
+    title: String,
+    safeLabel: String,
+    actLabel: String,
+    onSafe: () -> Unit,
+    onAct: () -> Unit,
+    focusAct: Boolean = false,
+) {
     val safe = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { safe.requestFocus() } }
+    val act = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { (if (focusAct) act else safe).requestFocus() } }
     BackHandler(onBack = onSafe)
     Box(Modifier.fillMaxSize().background(Scrim), contentAlignment = Alignment.Center) {
         Column(
@@ -42,8 +50,8 @@ fun ConfirmDialog(title: String, safeLabel: String, actLabel: String, onSafe: ()
         ) {
             Text(title, color = IpzColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IpzButton(safeLabel, onSafe, Modifier.weight(1f).focusRequester(safe), primary = true)
-                IpzButton(actLabel, onAct, Modifier.weight(1f))
+                IpzButton(safeLabel, onSafe, Modifier.weight(1f).focusRequester(safe), primary = !focusAct)
+                IpzButton(actLabel, onAct, Modifier.weight(1f).focusRequester(act), primary = focusAct)
             }
         }
     }
@@ -58,6 +66,8 @@ fun ExitConfirm(onExit: () -> Unit, onStay: () -> Unit) {
         actLabel = stringResource(R.string.exit_yes),
         onSafe = onStay,
         onAct = onExit,
+        // Back then OK leaves, as designed: two deliberate presses. Back again stays.
+        focusAct = true,
     )
 }
 

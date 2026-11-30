@@ -10,6 +10,7 @@ import io.github.vladnacht.ipzappeur.data.XtreamChannelSource
 import io.github.vladnacht.ipzappeur.data.model.Account
 import io.github.vladnacht.ipzappeur.data.xtream.XtreamClient
 import io.github.vladnacht.ipzappeur.data.xtream.XtreamUrls
+import io.github.vladnacht.ipzappeur.data.xtream.normalizePlaylistUrl
 import io.github.vladnacht.ipzappeur.data.xtream.normalizeServerUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,7 +53,8 @@ class LoginViewModel(private val graph: AppGraph) : ViewModel() {
                 throw e
             } catch (e: LoginError) {
                 e.text
-            } catch (e: IOException) {
+            } catch (e: Exception) {
+                // Network trouble or anything unexpected: the user gets a message, never a crash.
                 R.string.err_unreachable
             }
             // What was typed stays in place after a failure.
@@ -75,7 +77,7 @@ class LoginViewModel(private val graph: AppGraph) : ViewModel() {
         val client = XtreamClient(graph.http, XtreamUrls(server, form.user.trim(), form.pass))
         val info = client.login()
         if (!info.auth) throw LoginError(R.string.err_auth)
-        if (!info.status.equals("Active", ignoreCase = true)) throw LoginError(R.string.err_expired)
+        if (!info.active) throw LoginError(R.string.err_expired)
         loadChannels(XtreamChannelSource(client))
         // The account is saved only once the channel list is in, so a half-finished login never sticks.
         graph.prefs.setAccount(
@@ -84,8 +86,8 @@ class LoginViewModel(private val graph: AppGraph) : ViewModel() {
     }
 
     private suspend fun connectM3u(form: Ui) {
-        val url = form.m3uUrl.trim()
-        if (url.isEmpty()) throw LoginError(R.string.err_missing)
+        if (form.m3uUrl.isBlank()) throw LoginError(R.string.err_missing)
+        val url = normalizePlaylistUrl(form.m3uUrl)
         loadChannels(M3uChannelSource(graph.http, url))
         graph.prefs.setAccount(Account.M3u(url))
     }
