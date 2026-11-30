@@ -1,0 +1,118 @@
+package io.github.vladnacht.ipzappeur.ui.login
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Text
+import io.github.vladnacht.ipzappeur.R
+import io.github.vladnacht.ipzappeur.ui.common.IpzButton
+import io.github.vladnacht.ipzappeur.ui.common.IpzTextField
+import io.github.vladnacht.ipzappeur.ui.common.KeyHints
+import io.github.vladnacht.ipzappeur.ui.common.SegmentButton
+import io.github.vladnacht.ipzappeur.ui.common.clockText
+import io.github.vladnacht.ipzappeur.ui.login.LoginViewModel.Tab
+import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
+
+@Composable
+fun LoginScreen(vm: LoginViewModel, onDone: () -> Unit) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val firstField = remember { FocusRequester() }
+    LaunchedEffect(ui.tab) { runCatching { firstField.requestFocus() } }
+
+    Column(
+        Modifier.fillMaxSize().background(IpzColors.Background).padding(horizontal = 48.dp, vertical = 24.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(stringResource(R.string.app_name), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = IpzColors.Text)
+            Text(clockText(), fontSize = 13.sp, color = IpzColors.TextMuted)
+        }
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(Modifier.width(480.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.login_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = IpzColors.Text)
+                Text(stringResource(R.string.login_subtitle), fontSize = 13.sp, color = IpzColors.TextMuted)
+                Row(
+                    Modifier.background(IpzColors.Surface, RoundedCornerShape(10.dp)).padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    SegmentButton(stringResource(R.string.tab_xtream), ui.tab == Tab.XTREAM, { vm.update { it.copy(tab = Tab.XTREAM, error = null) } })
+                    SegmentButton(stringResource(R.string.tab_m3u), ui.tab == Tab.M3U, { vm.update { it.copy(tab = Tab.M3U, error = null) } })
+                }
+                if (ui.tab == Tab.XTREAM) {
+                    IpzTextField(
+                        value = ui.server,
+                        onValueChange = { v -> vm.update { it.copy(server = v) } },
+                        label = stringResource(R.string.field_server),
+                        fieldModifier = Modifier.focusRequester(firstField),
+                        placeholder = stringResource(R.string.field_server_hint),
+                        keyboardType = KeyboardType.Uri,
+                    )
+                    IpzTextField(
+                        value = ui.user,
+                        onValueChange = { v -> vm.update { it.copy(user = v) } },
+                        label = stringResource(R.string.field_user),
+                        placeholder = stringResource(R.string.field_user_hint),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                        IpzTextField(
+                            value = ui.pass,
+                            onValueChange = { v -> vm.update { it.copy(pass = v) } },
+                            label = stringResource(R.string.field_pass),
+                            modifier = Modifier.weight(1f),
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done,
+                            password = !ui.showPass,
+                        )
+                        IpzButton(
+                            stringResource(if (ui.showPass) R.string.hide else R.string.show),
+                            onClick = { vm.update { it.copy(showPass = !it.showPass) } },
+                        )
+                    }
+                } else {
+                    IpzTextField(
+                        value = ui.m3uUrl,
+                        onValueChange = { v -> vm.update { it.copy(m3uUrl = v) } },
+                        label = stringResource(R.string.field_m3u),
+                        fieldModifier = Modifier.focusRequester(firstField),
+                        placeholder = stringResource(R.string.field_m3u_hint),
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Done,
+                    )
+                }
+                ui.error?.let { Text(stringResource(it), fontSize = 14.sp, color = IpzColors.Alert) }
+                IpzButton(
+                    stringResource(if (ui.busy) R.string.connecting else R.string.connect),
+                    onClick = { vm.connect(onDone) },
+                    modifier = Modifier.fillMaxWidth(),
+                    primary = true,
+                )
+            }
+        }
+        KeyHints(
+            stringResource(R.string.key_updown) to stringResource(R.string.hint_move),
+            stringResource(R.string.key_ok) to stringResource(R.string.hint_ok),
+            stringResource(R.string.key_back) to stringResource(R.string.hint_back),
+        )
+    }
+}

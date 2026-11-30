@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">IPZappeur</string>
+
+    <!-- Connexion -->
+    <string name="login_title">Connectez votre abonnement IPTV</string>
+    <string name="login_subtitle">Entrez les informations données par votre fournisseur. Vous ne le ferez qu\'une fois.</string>
+    <string name="tab_xtream">Identifiants Xtream</string>
+    <string name="tab_m3u">Lien M3U</string>
+    <string name="field_server">Adresse du serveur</string>
+    <string name="field_server_hint">http://exemple.com:8080</string>
+    <string name="field_user">Nom d\'utilisateur</string>
+    <string name="field_user_hint">Celui donné par votre fournisseur</string>
+    <string name="field_pass">Mot de passe</string>
+    <string name="field_m3u">Lien de la playlist M3U</string>
+    <string name="field_m3u_hint">http://exemple.com/playlist.m3u</string>
+    <string name="show">Afficher</string>
+    <string name="hide">Masquer</string>
+    <string name="connect">Se connecter</string>
+    <string name="connecting">Connexion…</string>
+    <string name="err_missing">Remplissez tous les champs.</string>
+    <string name="err_address">Adresse du serveur invalide.</string>
+    <string name="err_unreachable">Serveur injoignable. Vérifiez l\'adresse et la connexion internet de la télé.</string>
+    <string name="err_auth">Identifiants refusés par le fournisseur.</string>
+    <string name="err_expired">Abonnement expiré ou désactivé chez le fournisseur.</string>
+    <string name="err_m3u">Lien M3U illisible.</string>
+    <string name="err_empty">Aucune chaîne trouvée chez ce fournisseur.</string>
+
+    <!-- Aide télécommande -->
+    <string name="key_updown">▲ ▼</string>
+    <string name="key_leftright">◀ ▶</string>
+    <string name="key_ok">OK</string>
+    <string name="key_ok_long">OK long</string>
+    <string name="key_back">Retour</string>
+    <string name="hint_move">Se déplacer</string>
+    <string name="hint_ok">Valider</string>
+    <string name="hint_back">Quitter</string>
+
+    <!-- Lecture -->
+    <string name="exit_title">Quitter IPZappeur ?</string>
+    <string name="exit_yes">Quitter</string>
+    <string name="exit_no">Rester</string>
+    <string name="no_channel_number">Aucune chaîne numéro %1$d</string>
+    <string name="fav_added">Ajouté aux favoris</string>
+    <string name="fav_removed">Retiré des favoris</string>
+    <string name="favorite">Dans vos favoris</string>
+    <string name="up_next">À suivre à %1$s · %2$s</string>
+    <string name="list_summary">%1$s · %2$s</string>
+    <string name="cat_favorites">Favoris</string>
+    <string name="cat_all">Toutes</string>
+    <string name="quality_4k">4K</string>
+    <string name="quality_hd">HD %1$dp</string>
+    <string name="quality_sd">SD %1$dp</string>
+    <string name="hint_list">Liste des chaînes</string>
+    <string name="hint_zap">Zapper</string>
+    <string name="hint_fav">Favori</string>
+    <string name="hint_hide">Masquer la barre</string>
+    <string name="loading_channels">Chargement des chaînes…</string>
+    <string name="restored">Connexion rétablie</string>
+
+    <!-- Liste des chaînes -->
+    <string name="search_placeholder">Rechercher une chaîne</string>
+    <string name="search_results">Résultats</string>
+    <string name="search_empty">Aucune chaîne ne correspond.</string>
+    <string name="list_empty">Aucune chaîne dans cette liste.</string>
+    <string name="favorites_empty">Aucun favori pour l\'instant. Appui long sur OK sur une chaîne pour l\'ajouter.</string>
+    <string name="settings">Paramètres</string>
+    <plurals name="channels_count">
+        <item quantity="one">%1$d chaîne</item>
+        <item quantity="other">%1$d chaînes</item>
+    </plurals>
+    <string name="watch">Regarder</string>
+    <string name="fav_add">Ajouter aux favoris</string>
+    <string name="fav_remove">Retirer des favoris</string>
+    <string name="hint_watch">Regarder</string>
+    <string name="hint_columns">Catégories, chaînes, infos</string>
+    <string name="hint_close">Fermer la liste</string>
+
+    <!-- Flux interrompu -->
+    <string name="cut_title">Le flux a été interrompu</string>
+    <string name="cut_body_auto">Reconnexion automatique en cours. La chaîne reprendra toute seule dès que le serveur répond.</string>
+    <string name="cut_body_failed">Impossible de reprendre le flux pour l\'instant.</string>
+    <string name="cut_body_offline">La télé n\'a plus de connexion internet. La chaîne reprendra dès son retour.</string>
+    <string name="cut_attempt">Essai %1$d sur %2$d · nouvel essai dans %3$d s</string>
+    <string name="cut_attempt_now">Essai %1$d sur %2$d · connexion…</string>
+    <string name="cut_waiting_network">En attente du réseau…</string>
+    <string name="cut_retry">Réessayer maintenant</string>
+    <string name="cut_change">Changer de chaîne</string>
+    <string name="cut_footnote">Si cela se répète sur toutes les chaînes, le serveur de votre fournisseur est probablement hors ligne. Vérifiez aussi la connexion internet de la télé.</string>
+
+    <!-- Paramètres -->
+    <string name="sec_account">Compte</string>
+    <string name="sec_playback">Lecture</string>
+    <string name="sec_about">À propos</string>
+    <string name="back_to_tv">Retour à la télé</string>
+    <string name="row_server">Serveur</string>
+    <string name="row_user">Nom d\'utilisateur</string>
+    <string name="row_sub">Abonnement</string>
+    <string name="row_m3u">Playlist M3U</string>
+    <string name="sub_active_until">Actif · expire le %1$s</string>
+    <string name="sub_no_expiry">Actif · sans date d\'expiration</string>
+    <string name="sub_inactive">Inactif ou expiré</string>
+    <string name="row_channels">Liste des chaînes</string>
+    <string name="channels_updated">%1$s · mise à jour il y a %2$s</string>
+    <string name="channels_never">%1$s · jamais mise à jour</string>
+    <string name="ago_min">%1$d min</string>
+    <string name="ago_hours">%1$d h</string>
+    <string name="ago_days">%1$d j</string>
+    <string name="refresh">Actualiser</string>
+    <string name="refreshing">Actualisation…</string>
+    <string name="refresh_failed">Actualisation impossible. La liste actuelle est conservée.</string>
+    <string name="row_provider">Changer de fournisseur</string>
+    <string name="logout">Se déconnecter</string>
+    <string name="logout_confirm">Se déconnecter et effacer les favoris ?</string>
+    <string name="cancel">Annuler</string>
+    <string name="row_format">Format du flux</string>
+    <string name="format_help">Auto choisit le format le plus fiable pour cet appareil</string>
+    <string name="format_auto">Auto</string>
+    <string name="format_hls">HLS</string>
+    <string name="format_ts">MPEG-TS</string>
+    <string name="row_reconnect">Reconnexion automatique</string>
+    <string name="reconnect_help">5 essais avant de vous proposer un choix</string>
+    <string name="row_resume">Reprendre la dernière chaîne au démarrage</string>
+    <string name="on">Activé</string>
+    <string name="off">Désactivé</string>
+    <string name="row_version">Version</string>
+    <string name="row_download">Téléchargement et mises à jour</string>
+    <string name="download_url">github.com/vladnacht/ipzappeur/releases</string>
+</resources>

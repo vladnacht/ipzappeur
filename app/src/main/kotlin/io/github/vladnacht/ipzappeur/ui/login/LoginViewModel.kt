@@ -1,0 +1,104 @@
+package io.github.vladnacht.ipzappeur.ui.login
+
+import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.vladnacht.ipzappeur.AppGraph
+import io.github.vladnacht.ipzappeur.R
+import io.github.vladnacht.ipzappeur.data.M3uChannelSource
+import io.github.vladnacht.ipzappeur.data.XtreamChannelSource
+import io.github.vladnacht.ipzappeur.data.model.Account
+import io.github.vladnacht.ipzappeur.data.xtream.XtreamClient
+import io.github.vladnacht.ipzappeur.data.xtream.XtreamUrls
+import io.github.vladnacht.ipzappeur.data.xtream.normalizePlaylistUrl
+import io.github.vladnacht.ipzappeur.data.xtream.normalizeServerUrl
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.IOException
+
+class LoginViewModel(private val graph: AppGraph) : ViewModel() {
+    enum class Tab { XTREAM, M3U }
+
+    data class Ui(
+        val tab: Tab = Tab.XTREAM,
+        val server: String = "",
+        val user: String = "",
+        val pass: String = "",
+        val m3uUrl: String = "",
+        val showPass: Boolean = false,
+        val busy: Boolean = false,
+        @StringRes val error: Int? = null,
+    )
+
+    /** A failure the user can act on, carried as the message to show. */
+    private class LoginError(@StringRes val text: Int) : Exception()
+
+    private val _ui = MutableStateFlow(Ui())
+    val ui: StateFlow<Ui> = _ui
+
+    fun update(change: (Ui) -> Ui) = _ui.update(change)
+
+    fun connect(onDone: () -> Unit) {
+        val form = _ui.value
+        if (form.busy) return
+        _ui.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            val error = try {
+                if (form.tab == Tab.XTREAM) connectXtream(form) else connectM3u(form)
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: LoginError) {
+                e.text
+            } catch (e: Exception) {
+                // Network trouble or anything unexpected: the user gets a message, never a crash.
+                R.string.err_unreachable
+            }
+            // What was typed stays in place after a failure.
+            if (error == null) {
+                _ui.value = Ui() // the password must not linger in memory or reappear after a logout
+                onDone()
+            } else {
+                _ui.update { it.copy(busy = false, error = error) }
+            }
+        }
+    }
+
+    private suspend fun connectXtream(form: Ui) {
+        if (form.server.isBlank() || form.user.isBlank() || form.pass.isBlank()) throw LoginError(R.string.err_missing)
+        val server = try {
+            normalizeServerUrl(form.server)
+        } catch (e: IllegalArgumentException) {
+            throw LoginError(R.string.err_address)
+        }
+        val client = XtreamClient(graph.http, XtreamUrls(server, form.user.trim(), form.pass))
+        val info = client.login()
+        if (!info.auth) throw LoginError(R.string.err_auth)
+        if (!info.active) throw LoginError(R.string.err_expired)
+        loadChannels(XtreamChannelSource(client))
+        // The account is saved only once the channel list is in, so a half-finished login never sticks.
+        graph.prefs.setAccount(
+            Account.Xtream(server, form.user.trim(), form.pass, info.allowedFormats, info.expiresAt, info.status, info.maxConnections),
+        )
+    }
+
+    private suspend fun connectM3u(form: Ui) {
+        if (form.m3uUrl.isBlank()) throw LoginError(R.string.err_missing)
+        val url = normalizePlaylistUrl(form.m3uUrl)
+        loadChannels(M3uChannelSource(graph.http, url))
+        graph.prefs.setAccount(Account.M3u(url))
+    }
+
+    private suspend fun loadChannels(source: io.github.vladnacht.ipzappeur.data.ChannelSource) {
+        graph.repo.refresh(source).onFailure { e ->
+            throw if (e is IllegalArgumentException) LoginError(R.string.err_m3u) else IOException(e)
+        }
+        if (graph.repo.catalog.value.channels.isEmpty()) {
+            graph.repo.clear()
+            throw LoginError(R.string.err_empty)
+        }
+    }
+}
