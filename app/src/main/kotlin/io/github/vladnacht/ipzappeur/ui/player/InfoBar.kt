@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -26,9 +27,12 @@ import io.github.vladnacht.ipzappeur.R
 import io.github.vladnacht.ipzappeur.data.model.CAT_ALL
 import io.github.vladnacht.ipzappeur.data.model.CAT_FAVORITES
 import io.github.vladnacht.ipzappeur.data.model.NowNext
+import io.github.vladnacht.ipzappeur.ui.common.IpzButton
 import io.github.vladnacht.ipzappeur.ui.common.KeyHints
+import io.github.vladnacht.ipzappeur.ui.common.LocalTouchUi
 import io.github.vladnacht.ipzappeur.ui.common.LogoTile
 import io.github.vladnacht.ipzappeur.ui.common.clockText
+import io.github.vladnacht.ipzappeur.ui.common.safeArea
 import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -67,10 +71,18 @@ fun ProgramProgress(nowNext: NowNext?, modifier: Modifier = Modifier) {
 
 /** Bottom band shown at each channel change and on OK; it hides by itself after five seconds. */
 @Composable
-fun InfoBar(ui: PlayerUi, videoHeight: Int, modifier: Modifier = Modifier) {
+fun InfoBar(
+    ui: PlayerUi,
+    videoHeight: Int,
+    modifier: Modifier = Modifier,
+    onChannels: () -> Unit = {},
+    onFavorite: () -> Unit = {},
+    onSettings: () -> Unit = {},
+) {
     val channel = ui.channel ?: return
     Column(
-        modifier.fillMaxWidth().background(Color(0xF00B0F14)).padding(start = 40.dp, end = 40.dp, top = 20.dp, bottom = 16.dp),
+        // A touch that misses a button stays on the bar instead of falling through and hiding it.
+        modifier.fillMaxWidth().background(Color(0xF00B0F14)).pointerInput(Unit) {}.safeArea().padding(start = 40.dp, end = 40.dp, top = 20.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -118,6 +130,14 @@ fun InfoBar(ui: PlayerUi, videoHeight: Int, modifier: Modifier = Modifier) {
                     ),
                     color = IpzColors.TextMuted, fontSize = 12.sp,
                 )
+            }
+        }
+        if (LocalTouchUi.current) {
+            // Under a finger the three actions of the remote become buttons.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IpzButton(stringResource(R.string.bar_channels), onChannels, primary = true, height = 40.dp)
+                IpzButton(stringResource(if (ui.isFavorite) R.string.fav_remove else R.string.fav_add), onFavorite, height = 40.dp)
+                IpzButton(stringResource(R.string.settings), onSettings, height = 40.dp)
             }
         }
         KeyHints(

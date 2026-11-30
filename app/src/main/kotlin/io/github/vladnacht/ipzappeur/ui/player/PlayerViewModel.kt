@@ -372,6 +372,19 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
     /** True while the remote drives the video directly, with no panel or card in the way. */
     fun wantsRawKeys(): Boolean = _ui.value.let { !it.loading && it.overlay == Overlay.None && !it.broken }
 
+    /** A tap on the bare video shows the info bar, or hides it when it is up. Taps that fall through a panel are ignored. */
+    fun onVideoTap() {
+        if (!wantsRawKeys()) return
+        if (_ui.value.infoBar) hideInfoBar() else showInfoBar()
+    }
+
+    /** A finished vertical swipe: +1 next channel, -1 previous. Works on the bare video and on the interruption card. */
+    fun onVideoSwipe(delta: Int) {
+        val ui = _ui.value
+        if (delta == 0 || ui.loading || ui.overlay != Overlay.None) return
+        zap(delta)
+    }
+
     /**
      * On the interruption card the buttons keep OK, Left and Right, but up, down, CH+/CH- and the
      * digits still change channel: landing on a dead channel must not trap the user.

@@ -1,12 +1,20 @@
 package io.github.vladnacht.ipzappeur.ui.common
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -32,10 +40,29 @@ fun FocusSurface(
     outline: Color? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    // The TV component only listens to the remote. A finger (or the air mouse of a box) is
+    // handled here, once, for every button, row, tab and switch of the app.
+    val interaction = remember { MutableInteractionSource() }
+    val click by rememberUpdatedState(onClick)
+    val longClick by rememberUpdatedState(onLongClick)
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = modifier,
+        interactionSource = interaction,
+        // Without a long-press action there must be no long-press detection at all: an armed
+        // detector swallows the tap of anyone who presses a button a little slowly.
+        modifier = modifier.pointerInput(onLongClick != null) {
+            val onLongPress: ((Offset) -> Unit)? = if (onLongClick != null) { _ -> longClick?.invoke() } else null
+            detectTapGestures(
+                onPress = { offset ->
+                    val press = PressInteraction.Press(offset)
+                    interaction.emit(press)
+                    interaction.emit(if (tryAwaitRelease()) PressInteraction.Release(press) else PressInteraction.Cancel(press))
+                },
+                onLongPress = onLongPress,
+                onTap = { click() },
+            )
+        },
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = container,

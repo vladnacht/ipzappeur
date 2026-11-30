@@ -47,6 +47,7 @@ import io.github.vladnacht.ipzappeur.data.xtream.maskPlaylistUrl
 import io.github.vladnacht.ipzappeur.ui.common.FocusSurface
 import io.github.vladnacht.ipzappeur.ui.common.IpzButton
 import io.github.vladnacht.ipzappeur.ui.common.SegmentButton
+import io.github.vladnacht.ipzappeur.ui.common.safeArea
 import io.github.vladnacht.ipzappeur.ui.player.ConfirmDialog
 import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
 import kotlinx.coroutines.launch
@@ -67,7 +68,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     BackHandler(enabled = !confirmLogout, onBack = onBack)
 
     Box(Modifier.fillMaxSize().background(IpzColors.Background)) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 28.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+        Row(Modifier.fillMaxSize().safeArea().padding(horizontal = 48.dp, vertical = 28.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
             Column(Modifier.width(210.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.settings), color = IpzColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))

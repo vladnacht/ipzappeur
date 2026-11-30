@@ -126,4 +126,8 @@
     <string name="row_version">Version</string>
     <string name="row_download">Téléchargement et mises à jour</string>
     <string name="download_url">github.com/vladnacht/ipzappeur/releases</string>
+
+    <!-- Téléphone -->
+    <string name="bar_channels">Chaînes</string>
+    <string name="close">Fermer</string>
 </resources>

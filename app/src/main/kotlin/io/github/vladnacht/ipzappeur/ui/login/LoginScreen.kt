@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,8 +33,10 @@ import io.github.vladnacht.ipzappeur.R
 import io.github.vladnacht.ipzappeur.ui.common.IpzButton
 import io.github.vladnacht.ipzappeur.ui.common.IpzTextField
 import io.github.vladnacht.ipzappeur.ui.common.KeyHints
+import io.github.vladnacht.ipzappeur.ui.common.LocalTouchUi
 import io.github.vladnacht.ipzappeur.ui.common.SegmentButton
 import io.github.vladnacht.ipzappeur.ui.common.clockText
+import io.github.vladnacht.ipzappeur.ui.common.safeArea
 import io.github.vladnacht.ipzappeur.ui.login.LoginViewModel.Tab
 import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
 
@@ -39,17 +44,24 @@ import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
 fun LoginScreen(vm: LoginViewModel, onDone: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val firstField = remember { FocusRequester() }
-    LaunchedEffect(ui.tab) { runCatching { firstField.requestFocus() } }
+    // With a remote the first field is ready to type in. On a phone that would pop the keyboard
+    // over the form before the user has read it: there, a field is focused when touched.
+    val touch = LocalTouchUi.current
+    LaunchedEffect(ui.tab) { if (!touch) runCatching { firstField.requestFocus() } }
 
     Column(
-        Modifier.fillMaxSize().background(IpzColors.Background).padding(horizontal = 48.dp, vertical = 24.dp),
+        Modifier.fillMaxSize().background(IpzColors.Background).safeArea().padding(horizontal = 48.dp, vertical = 24.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.app_name), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = IpzColors.Text)
             Text(clockText(), fontSize = 13.sp, color = IpzColors.TextMuted)
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Column(Modifier.width(480.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Scrolls when the screen is lower than the form (a phone in landscape); centred when it fits.
+            Column(
+                Modifier.width(480.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+            ) {
                 Text(stringResource(R.string.login_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = IpzColors.Text)
                 Text(stringResource(R.string.login_subtitle), fontSize = 13.sp, color = IpzColors.TextMuted)
                 Row(
@@ -83,6 +95,7 @@ fun LoginScreen(vm: LoginViewModel, onDone: () -> Unit) {
                             keyboardType = KeyboardType.Password,
                             imeAction = ImeAction.Done,
                             password = !ui.showPass,
+                            onDone = { vm.connect(onDone) },
                         )
                         IpzButton(
                             stringResource(if (ui.showPass) R.string.hide else R.string.show),
@@ -98,6 +111,7 @@ fun LoginScreen(vm: LoginViewModel, onDone: () -> Unit) {
                         placeholder = stringResource(R.string.field_m3u_hint),
                         keyboardType = KeyboardType.Uri,
                         imeAction = ImeAction.Done,
+                        onDone = { vm.connect(onDone) },
                     )
                 }
                 ui.error?.let { Text(stringResource(it), fontSize = 14.sp, color = IpzColors.Alert) }

@@ -1,8 +1,8 @@
 # IPZappeur
 
-IPZappeur est un lecteur IPTV gratuit pour télés et box Android, sans compte ni abonnement à l'application. Il ne contient aucune chaîne : vous y entrez une seule fois les identifiants de votre propre fournisseur.
+IPZappeur est un lecteur IPTV gratuit pour télés, box et téléphones Android, sans compte ni abonnement à l'application. Il ne contient aucune chaîne : vous y entrez une seule fois les identifiants de votre propre fournisseur.
 
-Android 6.0 ou plus. Tout se pilote à la télécommande, avec les flèches, OK et Retour.
+Android 6.0 ou plus. Sur télé, tout se pilote à la télécommande, avec les flèches, OK et Retour. Sur téléphone, tout se fait au doigt, en paysage. Le même APK sert aux deux.
 
 ## Installer
 
@@ -42,11 +42,23 @@ Les identifiants restent sur l'appareil et ne sont envoyés qu'à votre fourniss
 
 Les chiffres, CH+ et CH-, Info et la touche jaune fonctionnent aussi quand la télécommande les a.
 
+## Sur téléphone
+
+| Geste | Effet |
+|---|---|
+| Toucher la vidéo | Affiche ou masque la barre d'infos, avec les boutons Chaînes, Favori et Paramètres |
+| Glisser vers le haut ou le bas | Chaîne suivante ou précédente ; le geste doit couvrir un quart de l'écran |
+| Toucher une chaîne dans la liste | La regarder |
+| Appui long sur une chaîne | L'ajouter aux favoris ou l'en retirer |
+| Glisser depuis le bord de l'écran | Fait revenir les barres du téléphone |
+
+## Coupures
+
 Si le flux d'une chaîne se coupe, l'application se reconnecte toute seule, cinq fois, puis propose de réessayer ou de changer de chaîne.
 
 ## Performances mesurées
 
-Build release 0.1.0, émulateur Android TV limité à 1 Go de RAM, liste de 29 250 chaînes, le 30 novembre 2026. Un émulateur sur un ordinateur récent a un processeur bien plus rapide qu'une petite box : ces chiffres sont à confirmer sur un vrai appareil.
+Build release, émulateur Android TV limité à 1 Go de RAM, liste de 29 250 chaînes. Les chiffres sont ceux de la 0.1.0, mesurés le 30 novembre 2026 ; la 0.2.0, mesurée le même jour à côté de la 0.1.0, donne les mêmes ordres de grandeur. Un émulateur sur un ordinateur récent a un processeur bien plus rapide qu'une petite box : ces chiffres sont à confirmer sur un vrai appareil.
 
 | Mesure | Résultat | Cible |
 |---|---|---|
