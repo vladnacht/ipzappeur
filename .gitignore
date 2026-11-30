@@ -12,3 +12,4 @@ keystore.properties
 tools/fake-xtream/media/
 captures/
 .superpowers/
+build-out/
