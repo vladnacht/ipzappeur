@@ -1,5 +1,17 @@
 # Notes de version
 
+## 0.2.1
+
+Android versionCode 3.
+
+Les messages d'erreur de la connexion disent maintenant ce qui ne va pas, au lieu d'un « Serveur injoignable » pour tout.
+
+- Adresse introuvable, quand le nom du serveur n'existe pas ou plus : cas fréquent quand un fournisseur change d'adresse.
+- Connexion sécurisée impossible, avec le conseil d'essayer en http://, quand le serveur ne fait pas de HTTPS.
+- Erreur renvoyée par le serveur, avec son code, quand il refuse la connexion sans le dire clairement.
+- Serveur trop lent à répondre.
+- Les messages ne parlent plus de « la télé » : ils valent aussi sur téléphone.
+
 ## 0.2.0
 
 Android versionCode 2.

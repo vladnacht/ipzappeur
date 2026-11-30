@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.vladnacht.ipzappeur.AppGraph
 import io.github.vladnacht.ipzappeur.R
+import io.github.vladnacht.ipzappeur.data.LoginFailure
+import io.github.vladnacht.ipzappeur.data.loginFailureOf
 import io.github.vladnacht.ipzappeur.data.M3uChannelSource
 import io.github.vladnacht.ipzappeur.data.XtreamChannelSource
 import io.github.vladnacht.ipzappeur.data.model.Account
@@ -30,8 +32,11 @@ class LoginViewModel(private val graph: AppGraph) : ViewModel() {
         val m3uUrl: String = "",
         val showPass: Boolean = false,
         val busy: Boolean = false,
-        @StringRes val error: Int? = null,
+        val error: ErrorText? = null,
     )
+
+    /** A message to show, with the status code the server sent when there is one. */
+    data class ErrorText(@StringRes val text: Int, val code: Int? = null)
 
     /** A failure the user can act on, carried as the message to show. */
     private class LoginError(@StringRes val text: Int) : Exception()
@@ -52,10 +57,11 @@ class LoginViewModel(private val graph: AppGraph) : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: LoginError) {
-                e.text
+                ErrorText(e.text)
             } catch (e: Exception) {
-                // Network trouble or anything unexpected: the user gets a message, never a crash.
-                R.string.err_unreachable
+                // Network trouble or anything unexpected: the user gets a message that says what
+                // to check, never a crash.
+                explain(e, form)
             }
             // What was typed stays in place after a failure.
             if (error == null) {
@@ -64,6 +70,20 @@ class LoginViewModel(private val graph: AppGraph) : ViewModel() {
             } else {
                 _ui.update { it.copy(busy = false, error = error) }
             }
+        }
+    }
+
+    private fun explain(error: Exception, form: Ui): ErrorText {
+        val xtream = form.tab == Tab.XTREAM
+        val address = if (xtream) form.server else form.m3uUrl
+        val https = address.trim().startsWith("https://", ignoreCase = true)
+        return when (val failure = loginFailureOf(error, https)) {
+            LoginFailure.UnknownHost -> ErrorText(R.string.err_unknown_host)
+            LoginFailure.Https -> ErrorText(R.string.err_https)
+            LoginFailure.Timeout -> ErrorText(R.string.err_timeout)
+            LoginFailure.BadCredentials -> ErrorText(if (xtream) R.string.err_auth else R.string.err_m3u)
+            is LoginFailure.ServerError -> ErrorText(if (xtream) R.string.err_server else R.string.err_server_m3u, failure.code)
+            LoginFailure.Unreachable -> ErrorText(R.string.err_unreachable)
         }
     }
 

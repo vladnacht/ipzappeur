@@ -26,7 +26,7 @@ class M3uChannelSource(private val http: OkHttpClient, private val url: String) 
             throw IOException("Adresse invalide", e)
         }
         http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+            if (!response.isSuccessful) throw HttpStatusException(response.code)
             // Parsed straight from the network, line by line: real playlists run to tens of megabytes.
             M3uParser.parse(response.body.charStream())
         }
