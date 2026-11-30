@@ -89,7 +89,7 @@ fun ChannelListPanel(vm: PlayerViewModel, onSettings: () -> Unit) {
     val lastChannelRow = remember { FocusRequester() }
     val selectedIndex = remember { list.categories.indexOfFirst { it.id == list.selectedCategory }.coerceAtLeast(0) }
     val categoryState = rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 3).coerceAtLeast(0))
-    val startIndex = remember { list.channels.indexOfFirst { it.id == ui.channel?.id }.coerceAtLeast(0) }
+    val startIndex = remember { list.channels.indexOfFirst { it.id == list.focused?.id }.coerceAtLeast(0) }
     val channelState = rememberLazyListState(initialFirstVisibleItemIndex = (startIndex - 3).coerceAtLeast(0))
 
     // Moving between columns always lands where the user left: the open category, the last channel.

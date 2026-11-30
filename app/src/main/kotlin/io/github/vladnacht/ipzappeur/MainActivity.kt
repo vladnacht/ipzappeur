@@ -36,6 +36,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Leaving the app (Home, another input, the exit dialog) closes the stream; coming back reopens it.
+    // The player itself is never released: it belongs to the process and is reused if the activity returns.
+    override fun onStop() {
+        super.onStop()
+        playerVm.onBackground()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (appVm.screen.value == Screen.Player) playerVm.onForeground()
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val onBareVideo = appVm.screen.value == Screen.Player && playerVm.wantsRawKeys()
         if (!onBareVideo) {

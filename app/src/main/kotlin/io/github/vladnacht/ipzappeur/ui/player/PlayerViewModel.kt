@@ -230,11 +230,13 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
         val categories = repo.categoriesForUi(favorites.value)
         // Open on the list the current channel was picked from, when it still has channels.
         val selected = categories.firstOrNull { it.id == current.zapCategoryId && it.count > 0 }?.id ?: CAT_ALL
+        val channels = repo.channelsIn(selected, favorites.value)
         _list.value = ListUi(
             categories = categories,
             selectedCategory = selected,
-            channels = repo.channelsIn(selected, favorites.value),
-            focused = current.channel,
+            channels = channels,
+            // Right after a login nothing plays yet: the focus then starts on the first channel.
+            focused = current.channel?.takeIf { playing -> channels.any { it.id == playing.id } } ?: channels.firstOrNull(),
         )
         _ui.update { it.copy(overlay = Overlay.ChannelList) }
     }
