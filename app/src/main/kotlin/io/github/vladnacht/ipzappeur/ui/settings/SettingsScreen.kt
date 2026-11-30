@@ -43,6 +43,7 @@ import androidx.tv.material3.Text
 import io.github.vladnacht.ipzappeur.R
 import io.github.vladnacht.ipzappeur.data.model.Account
 import io.github.vladnacht.ipzappeur.data.model.StreamFormat
+import io.github.vladnacht.ipzappeur.data.xtream.maskPlaylistUrl
 import io.github.vladnacht.ipzappeur.ui.common.FocusSurface
 import io.github.vladnacht.ipzappeur.ui.common.IpzButton
 import io.github.vladnacht.ipzappeur.ui.common.SegmentButton
@@ -149,7 +150,8 @@ private fun AccountCard(ui: SettingsViewModel.Ui, first: FocusRequester, onRefre
                 SettingRow(stringResource(R.string.row_sub)) { Value(subscriptionText(account)) }
             }
             is Account.M3u -> SettingRow(stringResource(R.string.row_m3u), divider = false) {
-                Box(Modifier.width(360.dp), contentAlignment = Alignment.CenterEnd) { Value(account.url.substringBefore('?')) }
+                // Host only: the rest of a playlist link carries the user name and the password.
+                Value(maskPlaylistUrl(account.url).orEmpty())
             }
             null -> Unit
         }

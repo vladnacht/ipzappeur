@@ -95,7 +95,12 @@ fun ChannelListPanel(vm: PlayerViewModel, onSettings: () -> Unit) {
     // Moving between columns always lands where the user left: the open category, the last channel.
     // The exact row is only a valid target while it is on screen; otherwise the column takes the focus.
     val toCategories = {
-        if (categoryState.layoutInfo.visibleItemsInfo.any { it.key == list.selectedCategory }) selectedCategoryRow else categoryColumn
+        when {
+            // From search results, Left returns to the search field to refine it; a category would cancel the search.
+            list.query.isNotBlank() -> searchField
+            categoryState.layoutInfo.visibleItemsInfo.any { it.key == list.selectedCategory } -> selectedCategoryRow
+            else -> categoryColumn
+        }
     }
     val toChannels = {
         if (channelState.layoutInfo.visibleItemsInfo.any { it.key == list.focused?.id }) lastChannelRow else channelColumn

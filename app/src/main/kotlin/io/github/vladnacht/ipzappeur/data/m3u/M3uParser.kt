@@ -31,6 +31,8 @@ object M3uParser {
                 pending != null -> {
                     val info = pending
                     pending = null
+                    // The app plays live channels only: the films and series of a playlist are left out.
+                    if (isVideoOnDemand(line)) continue
                     val attrs = attribute.findAll(info).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
                     val group = attrs["group-title"]?.trim().takeUnless { it.isNullOrEmpty() } ?: DEFAULT_GROUP
                     val category = categories.getOrPut(group) { Category(group, group, adult = isAdultName(group)) }
@@ -48,6 +50,13 @@ object M3uParser {
             }
         }
         return Playlist(categories.values.toList(), channels)
+    }
+
+    private val videoFiles = listOf(".mp4", ".mkv", ".avi", ".mov", ".m4v", ".flv", ".wmv", ".mpg", ".mpeg", ".webm")
+
+    private fun isVideoOnDemand(url: String): Boolean {
+        val path = url.substringBefore('?').lowercase()
+        return "/movie/" in path || "/series/" in path || videoFiles.any(path::endsWith)
     }
 
     // With attributes the name follows the last `",` so commas inside the name or a value survive.

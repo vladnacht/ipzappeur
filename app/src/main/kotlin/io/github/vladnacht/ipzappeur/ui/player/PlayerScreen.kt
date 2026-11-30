@@ -11,10 +11,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -23,6 +25,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.tv.material3.Text
 import io.github.vladnacht.ipzappeur.R
+import io.github.vladnacht.ipzappeur.player.PlaybackState
 import io.github.vladnacht.ipzappeur.player.PlayerController
 import io.github.vladnacht.ipzappeur.ui.channels.ChannelListPanel
 import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
@@ -32,14 +35,31 @@ import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
 fun PlayerScreen(vm: PlayerViewModel, controller: PlayerController, onSettings: () -> Unit, onExit: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     var video by remember { mutableStateOf(controller.player.videoSize) }
+    // The channel whose picture is on the surface. Until the new channel renders its first frame
+    // the surface is covered, so a radio channel never shows the previous channel's frozen image.
+    val channelId by rememberUpdatedState(ui.channel?.id)
+    var pictureOf by remember { mutableStateOf<String?>(null) }
+    val hasPicture = pictureOf != null && pictureOf == ui.channel?.id
     DisposableEffect(controller) {
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 video = videoSize
             }
+
+            override fun onRenderedFirstFrame() {
+                pictureOf = channelId
+            }
         }
         controller.player.addListener(listener)
         onDispose { controller.player.removeListener(listener) }
+    }
+
+    // The TV must not go to sleep while a channel plays or reconnects; anywhere else it may.
+    val view = LocalView.current
+    val watching = ui.playback is PlaybackState.Playing || ui.playback is PlaybackState.Reconnecting
+    DisposableEffect(watching) {
+        view.keepScreenOn = watching
+        onDispose { view.keepScreenOn = false }
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
@@ -56,12 +76,14 @@ fun PlayerScreen(vm: PlayerViewModel, controller: PlayerController, onSettings: 
             onRelease = { controller.player.clearVideoSurfaceView(it) },
         )
 
+        if (!hasPicture) Box(Modifier.fillMaxSize().background(Color.Black))
+
         if (ui.loading) Text(stringResource(R.string.loading_channels), color = IpzColors.TextMuted, fontSize = 15.sp)
 
         BackHandler(enabled = !ui.loading && ui.overlay == Overlay.None && !ui.broken, onBack = vm::onBack)
 
         if (ui.overlay == Overlay.None && !ui.broken) {
-            if (ui.infoBar) InfoBar(ui, video.height, Modifier.align(Alignment.BottomCenter))
+            if (ui.infoBar) InfoBar(ui, if (hasPicture) video.height else 0, Modifier.align(Alignment.BottomCenter))
             ui.pendingDigits?.let { NumberOverlay(it, Modifier.align(Alignment.TopEnd)) }
         }
 

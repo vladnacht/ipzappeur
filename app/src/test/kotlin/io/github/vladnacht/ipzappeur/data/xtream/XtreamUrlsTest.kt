@@ -45,4 +45,12 @@ class XtreamUrlsTest {
         assertEquals("http://exemple.com/get.php?username=a&password=b", normalizePlaylistUrl(" exemple.com/get.php?username=a&password=b "))
         assertEquals("https://exemple.com/liste.m3u", normalizePlaylistUrl("https://exemple.com/liste.m3u"))
     }
+
+    @Test
+    fun playlistAddressIsShownWithoutItsCredentials() {
+        assertEquals("exemple.com:8080", maskPlaylistUrl("http://exemple.com:8080/get.php?username=a&password=b"))
+        assertEquals("exemple.com", maskPlaylistUrl("https://exemple.com/secret-user/secret-pass/liste.m3u"))
+        assertEquals("exemple.com", maskPlaylistUrl("https://user:pass@exemple.com/liste.m3u"))
+        assertEquals(null, maskPlaylistUrl("pas une adresse"))
+    }
 }

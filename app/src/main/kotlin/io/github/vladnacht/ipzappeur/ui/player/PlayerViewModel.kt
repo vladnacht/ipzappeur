@@ -162,6 +162,10 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
             )
         }
         showInfoBar()
+    }
+
+    /** Asked each time the bar shows (the cache answers within ten minutes), so it never displays a programme long over. */
+    private fun loadNowNext(channel: Channel) {
         epgJob?.cancel()
         epgJob = viewModelScope.launch {
             val nowNext = epg?.get(channel.id) ?: return@launch
@@ -224,6 +228,7 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun showInfoBar() {
         _ui.update { it.copy(infoBar = true) }
+        _ui.value.channel?.let(::loadNowNext)
         infoJob?.cancel()
         infoJob = viewModelScope.launch {
             delay(INFO_BAR_MS)
@@ -371,14 +376,14 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
      * On the interruption card the buttons keep OK, Left and Right, but up, down, CH+/CH- and the
      * digits still change channel: landing on a dead channel must not trap the user.
      */
-    fun handleKeyOnCard(keyCode: Int): Boolean {
+    fun handleKeyOnCard(keyCode: Int, repeat: Boolean = false): Boolean {
         val ui = _ui.value
         if (ui.loading || ui.overlay != Overlay.None || !ui.broken) return false
         return when (keyCode) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_CHANNEL_DOWN,
             in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9,
-            in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9 -> handleKey(keyCode, longPress = false)
+            in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9 -> handleKey(keyCode, longPress = false, repeat = repeat)
             else -> false
         }
     }
@@ -387,8 +392,10 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
      * Remote keys on the bare video (Back aside, see [onBack]). Everything works with the arrows and OK; digits,
      * CH+/CH-, Info and the yellow key are shortcuts for remotes that have them.
      */
-    fun handleKey(keyCode: Int, longPress: Boolean): Boolean {
+    fun handleKey(keyCode: Int, longPress: Boolean, repeat: Boolean = false): Boolean {
         val ui = _ui.value
+        // Only zapping repeats while a key is held; a held yellow, Info or digit key acts once.
+        if (repeat && keyCode !in ZAP_KEYS) return keyCode in ONE_SHOT_KEYS
         when (keyCode) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_DOWN -> zap(-1)
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_UP -> zap(+1)
@@ -441,6 +448,16 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
         const val DIGITS_COMMIT_MS = 2_000L
         const val TOAST_MS = 2_000L
         const val ZAP_SETTLE_MS = 300L
+
+        val ZAP_KEYS = setOf(
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_CHANNEL_DOWN,
+        )
+        val ONE_SHOT_KEYS: Set<Int> = setOf(
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MENU,
+            KeyEvent.KEYCODE_PROG_YELLOW, KeyEvent.KEYCODE_INFO,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE,
+        ) + (KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) + (KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9)
         const val SEARCH_SETTLE_MS = 200L
         const val FOCUS_EPG_MS = 300L
     }

@@ -64,4 +64,20 @@ class M3uParserTest {
         assertThrows(IllegalArgumentException::class.java) { M3uParser.parse(java.io.StringReader("<html>\n<body>")) }
         assertThrows(IllegalArgumentException::class.java) { M3uParser.parse(java.io.StringReader("")) }
     }
+
+    @Test
+    fun filmsAndSeriesOfAPlaylistAreNotChannels() {
+        val p = M3uParser.parse(
+            "#EXTM3U\n" +
+                "#EXTINF:-1 group-title=\"Sport\",Direct\nhttp://s/live/u/p/1.ts\n" +
+                "#EXTINF:-1 group-title=\"Sport\",Direct sans extension\nhttp://s/u/p/2\n" +
+                "#EXTINF:-1 group-title=\"Sport\",Direct HLS\nhttp://s/live/u/p/3.m3u8?token=x\n" +
+                "#EXTINF:-1 group-title=\"Films\",Un film\nhttp://s/movie/u/p/10.mkv\n" +
+                "#EXTINF:-1 group-title=\"Films\",Un film mp4\nhttp://s/u/p/11.MP4\n" +
+                "#EXTINF:-1 group-title=\"Séries\",Épisode\nhttp://s/series/u/p/12.ts\n",
+        )
+        assertEquals(listOf("Direct", "Direct sans extension", "Direct HLS"), p.channels.map { it.name })
+        assertEquals(listOf(1, 2, 3), p.channels.map { it.number })
+        assertEquals(listOf("Sport"), p.categories.map { it.id })
+    }
 }

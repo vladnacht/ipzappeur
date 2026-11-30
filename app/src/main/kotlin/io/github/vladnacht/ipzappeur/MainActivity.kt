@@ -3,7 +3,6 @@ package io.github.vladnacht.ipzappeur
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.ViewConfiguration
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -28,7 +27,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent {
             IpzTheme {
                 AppNav(graph, appVm, player = { playerVm }, onExit = ::finish)
@@ -53,7 +51,7 @@ class MainActivity : ComponentActivity() {
         if (!onBareVideo) {
             centerDown = false
             val zapFromCard = appVm.screen.value == Screen.Player &&
-                event.action == KeyEvent.ACTION_DOWN && playerVm.handleKeyOnCard(event.keyCode)
+                event.action == KeyEvent.ACTION_DOWN && playerVm.handleKeyOnCard(event.keyCode, repeat = event.repeatCount > 0)
             return zapFromCard || super.dispatchKeyEvent(event)
         }
         val down = event.action == KeyEvent.ACTION_DOWN
@@ -68,13 +66,14 @@ class MainActivity : ComponentActivity() {
                         playerVm.handleKey(KeyEvent.KEYCODE_DPAD_CENTER, longPress = true)
                     }
                 } else {
-                    if (centerDown && !centerLongHandled) playerVm.handleKey(KeyEvent.KEYCODE_DPAD_CENTER, longPress = false)
+                    // Some remotes send no repeats while a key is held: the hold is then measured at release.
+                    if (centerDown && !centerLongHandled) playerVm.handleKey(KeyEvent.KEYCODE_DPAD_CENTER, longPress = isLongPress(event))
                     centerDown = false
                 }
                 true
             }
             else -> if (down) {
-                playerVm.handleKey(event.keyCode, longPress = false) || super.dispatchKeyEvent(event)
+                playerVm.handleKey(event.keyCode, longPress = false, repeat = event.repeatCount > 0) || super.dispatchKeyEvent(event)
             } else {
                 super.dispatchKeyEvent(event)
             }

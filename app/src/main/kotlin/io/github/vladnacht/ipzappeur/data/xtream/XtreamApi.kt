@@ -45,6 +45,16 @@ fun normalizePlaylistUrl(input: String): String {
     return if ("://" in trimmed) trimmed else "http://$trimmed"
 }
 
+/**
+ * What may be shown on screen of a playlist link: its host only. Providers put the user name
+ * and password in the query or in the path, so neither is ever displayed. Null when unreadable.
+ */
+fun maskPlaylistUrl(url: String): String? {
+    val uri = runCatching { URI(url.trim()) }.getOrNull()
+    val host = uri?.host?.takeIf { it.isNotBlank() } ?: return null
+    return if (uri.port != -1) "$host:${uri.port}" else host
+}
+
 class XtreamUrls(val server: String, val username: String, val password: String) {
 
     fun playerApi(action: String? = null, params: Map<String, String> = emptyMap()): String = buildString {

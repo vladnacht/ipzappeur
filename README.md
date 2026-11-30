@@ -26,7 +26,7 @@ Pour mettre à jour, installez simplement le nouvel APK par-dessus l'ancien : id
 Deux façons, au choix :
 
 - **Identifiants Xtream** : l'adresse du serveur, le nom d'utilisateur et le mot de passe donnés par votre fournisseur.
-- **Lien M3U** : l'adresse de votre playlist.
+- **Lien M3U** : l'adresse de votre playlist. Seules les chaînes en direct sont listées ; les films et séries d'une playlist sont laissés de côté.
 
 Les identifiants restent sur l'appareil et ne sont envoyés qu'à votre fournisseur.
 
