@@ -18,4 +18,17 @@ class GesturesTest {
 
     @Test
     fun unknownHeightDoesNothing() = assertEquals(0, swipeToZap(-900f, 0))
+
+    @Test
+    fun aSwipeStartingAtAScreenEdgeBelongsToTheSystem() {
+        // 1080 px high, 126 px edge band: these bring the status or navigation bar back.
+        assertEquals(0, swipeToZap(400f, 1080, startY = 20f, edgePx = 126f))
+        assertEquals(0, swipeToZap(-400f, 1080, startY = 1070f, edgePx = 126f))
+    }
+
+    @Test
+    fun aSwipeStartingInsideTheScreenStillZaps() {
+        assertEquals(-1, swipeToZap(400f, 1080, startY = 300f, edgePx = 126f))
+        assertEquals(1, swipeToZap(-400f, 1080, startY = 800f, edgePx = 126f))
+    }
 }

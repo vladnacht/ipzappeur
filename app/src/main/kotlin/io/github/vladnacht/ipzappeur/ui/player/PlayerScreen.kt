@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,6 +34,9 @@ import io.github.vladnacht.ipzappeur.player.PlayerController
 import io.github.vladnacht.ipzappeur.player.swipeToZap
 import io.github.vladnacht.ipzappeur.ui.channels.ChannelListPanel
 import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
+
+// Swipes starting this close to the top or bottom edge are left to the system (they reveal its bars).
+private val SYSTEM_EDGE = 48.dp
 
 /** The video fills the screen; at most one panel sits on top of it. */
 @Composable
@@ -90,10 +94,15 @@ fun PlayerScreen(vm: PlayerViewModel, controller: PlayerController, onSettings: 
                 .pointerInput(Unit) { detectTapGestures(onTap = { vm.onVideoTap() }) }
                 .pointerInput(Unit) {
                     var total = 0f
+                    var startY = 0f
+                    val edge = SYSTEM_EDGE.toPx()
                     detectVerticalDragGestures(
-                        onDragStart = { total = 0f },
+                        onDragStart = { offset ->
+                            total = 0f
+                            startY = offset.y
+                        },
                         onDragCancel = { total = 0f },
-                        onDragEnd = { vm.onVideoSwipe(swipeToZap(total, size.height)) },
+                        onDragEnd = { vm.onVideoSwipe(swipeToZap(total, size.height, startY, edge)) },
                     ) { _, dragAmount -> total += dragAmount }
                 },
         )

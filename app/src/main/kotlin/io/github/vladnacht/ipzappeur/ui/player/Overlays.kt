@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,7 +44,8 @@ fun ConfirmDialog(
     val act = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { (if (focusAct) act else safe).requestFocus() } }
     BackHandler(onBack = onSafe)
-    Box(Modifier.fillMaxSize().background(Scrim), contentAlignment = Alignment.Center) {
+    // The scrim takes every touch that misses the card, so nothing underneath can be pressed through it.
+    Box(Modifier.fillMaxSize().background(Scrim).pointerInput(Unit) {}, contentAlignment = Alignment.Center) {
         Column(
             Modifier.width(420.dp).background(IpzColors.Surface, RoundedCornerShape(14.dp)).padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),

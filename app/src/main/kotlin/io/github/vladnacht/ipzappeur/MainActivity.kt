@@ -1,13 +1,19 @@
 package io.github.vladnacht.ipzappeur
 
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.ViewConfiguration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -33,6 +39,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        touchUi = declaresTouchDevice()
+        // A phone may be held either way round; a TV keeps the fixed landscape of the manifest.
+        if (touchUi) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         hideSystemBars()
         setContent {
             CompositionLocalProvider(LocalTouchUi provides touchUi) {
@@ -43,10 +52,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // A phone or tablet: touchscreen, and not a TV.
-    private val touchUi: Boolean by lazy {
+    // Touch mode starts from what the device declares (a touchscreen, and not a TV), then follows
+    // what is actually used: many cheap boxes run tablet firmware and declare a touchscreen they
+    // do not have, so the first arrow key of a remote switches back to the TV interface, and the
+    // first real touch switches to the phone one.
+    private var touchUi by mutableStateOf(false)
+
+    private fun declaresTouchDevice(): Boolean =
         packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN) &&
             !packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (!touchUi && event.actionMasked == MotionEvent.ACTION_DOWN && event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)) {
+            touchUi = true
+            hideSystemBars()
+        }
+        return super.dispatchTouchEvent(event)
     }
 
     /** On a phone the app runs full screen, like any video player; a swipe from the edge brings the bars back. */
@@ -76,6 +97,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (touchUi && event.action == KeyEvent.ACTION_DOWN && event.keyCode in DPAD_KEYS) touchUi = false
         val onBareVideo = appVm.screen.value == Screen.Player && playerVm.wantsRawKeys()
         if (!onBareVideo) {
             centerDown = false
@@ -107,6 +129,13 @@ class MainActivity : ComponentActivity() {
                 super.dispatchKeyEvent(event)
             }
         }
+    }
+
+    private companion object {
+        val DPAD_KEYS = setOf(
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT,
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER,
+        )
     }
 
     private fun isLongPress(event: KeyEvent): Boolean =

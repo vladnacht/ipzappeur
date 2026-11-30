@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -80,7 +81,8 @@ fun InfoBar(
 ) {
     val channel = ui.channel ?: return
     Column(
-        modifier.fillMaxWidth().background(Color(0xF00B0F14)).safeArea().padding(start = 40.dp, end = 40.dp, top = 20.dp, bottom = 16.dp),
+        // A touch that misses a button stays on the bar instead of falling through and hiding it.
+        modifier.fillMaxWidth().background(Color(0xF00B0F14)).pointerInput(Unit) {}.safeArea().padding(start = 40.dp, end = 40.dp, top = 20.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {

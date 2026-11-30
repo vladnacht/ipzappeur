@@ -186,7 +186,8 @@ fun ChannelListPanel(vm: PlayerViewModel, onSettings: () -> Unit) {
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
-        if (LocalTouchUi.current) {
+        // Shown once a channel plays: before that, leaving the list means leaving the app, which is Back's job.
+        if (LocalTouchUi.current && ui.channel != null) {
             // No Back key under the thumb: a visible way out, where the key hints sit on a TV.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 IpzButton(stringResource(R.string.close), onClick = vm::closeOverlay, height = 36.dp)
@@ -258,11 +259,9 @@ private fun CategoryList(
 @Composable
 private fun CategoryRow(category: UiCategory, selected: Boolean, onFocus: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     FocusSurface(
-        // A tap has no focus to move first: it selects the category itself, then enters its list.
-        onClick = {
-            onFocus()
-            onOpen()
-        },
+        // With a remote the focused category is already selected, so OK enters its list.
+        // A tap has no focus to move first: it selects the category, and a second tap would enter it.
+        onClick = { if (selected) onOpen() else onFocus() },
         modifier = modifier.fillMaxWidth().height(36.dp).onFocusChanged { if (it.isFocused) onFocus() },
         shape = RowShape,
         container = if (selected) IpzColors.SurfaceHigh else Color.Transparent,
