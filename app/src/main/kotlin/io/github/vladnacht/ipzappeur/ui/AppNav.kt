@@ -25,8 +25,21 @@ fun AppNav(graph: AppGraph, app: AppViewModel, player: () -> PlayerViewModel, on
         when (screen) {
             Screen.Loading -> Unit
             Screen.Login -> LoginScreen(viewModel { LoginViewModel(graph) }, onDone = { app.go(Screen.Player) })
-            Screen.Player -> PlayerScreen(player(), graph.player, onSettings = { app.go(Screen.Settings) }, onExit = onExit)
-            Screen.Settings -> SettingsScreen(viewModel { SettingsViewModel(graph) }, onBack = { app.go(Screen.Player) })
+            Screen.Player -> PlayerScreen(
+                player(), graph.player,
+                onSettings = {
+                    player().enterSettings()
+                    app.go(Screen.Settings)
+                },
+                onExit = onExit,
+            )
+            Screen.Settings -> SettingsScreen(
+                viewModel { SettingsViewModel(graph) },
+                onBack = {
+                    app.go(Screen.Player)
+                    player().onForeground()
+                },
+            )
         }
     }
 }

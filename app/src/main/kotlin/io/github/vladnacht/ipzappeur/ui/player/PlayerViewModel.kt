@@ -108,6 +108,7 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
 
     private suspend fun onAccount(newAccount: Account?) {
         cancelTimers()
+        inBackground = false
         account = newAccount
         if (newAccount == null) {
             controller.stop()
@@ -307,6 +308,15 @@ class PlayerViewModel(private val graph: AppGraph) : ViewModel() {
     }
 
     fun retryNow() = controller.retryNow()
+
+    /**
+     * Going to the settings closes the list and the stream: with no video surface the player
+     * would stall and retry in a loop, and the provider's single connection is better freed.
+     */
+    fun enterSettings() {
+        _ui.update { if (it.channel != null) it.copy(overlay = Overlay.None) else it }
+        onBackground()
+    }
 
     /** In the background the stream is closed: no bandwidth used, and the provider's single connection is freed. */
     fun onBackground() {
