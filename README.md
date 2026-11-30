@@ -70,6 +70,13 @@ python3 tools/fake-xtream/server.py         # faux fournisseur, identifiants tes
 
 Depuis l'émulateur, le faux serveur est à `http://10.0.2.2:8080`. Voir [tools/fake-xtream/README.md](tools/fake-xtream/README.md).
 
-Build release : `./gradlew assembleRelease`. Sans fichier `keystore.properties` à la racine, l'APK est signé avec la clé de debug et ne sert qu'aux essais. Ce fichier et la clé ne vont jamais dans le dépôt.
+### Construire l'APK
+
+```bash
+bash tools/make-keystore.sh     # une seule fois : crée la clé de signature et keystore.properties
+bash tools/build-apk.sh         # lance les tests, construit l'APK dans build-out/ et affiche qui l'a signé
+```
+
+Sans `keystore.properties`, l'APK est signé avec la clé de debug et ne sert qu'aux essais. La clé et ce fichier ne vont jamais dans le dépôt. Gardez une copie de la clé et de son mot de passe : sans eux, une mise à jour ne peut plus s'installer par-dessus l'ancienne version.
 
 La conception et le plan sont dans [docs/superpowers](docs/superpowers).
