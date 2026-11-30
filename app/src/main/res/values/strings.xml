@@ -20,7 +20,12 @@
     <string name="connecting">Connexion…</string>
     <string name="err_missing">Remplissez tous les champs.</string>
     <string name="err_address">Adresse du serveur invalide.</string>
-    <string name="err_unreachable">Serveur injoignable. Vérifiez l\'adresse et la connexion internet de la télé.</string>
+    <string name="err_unreachable">Serveur injoignable. Vérifiez l\'adresse et la connexion internet de l\'appareil.</string>
+    <string name="err_unknown_host">Adresse introuvable : ce nom de serveur n\'existe pas, ou n\'est pas joignable depuis ce réseau. Vérifiez l\'orthographe ou demandez l\'adresse actuelle à votre fournisseur.</string>
+    <string name="err_https">Connexion sécurisée impossible avec ce serveur. Essayez la même adresse en commençant par http:// au lieu de https://.</string>
+    <string name="err_timeout">Le serveur met trop de temps à répondre. Réessayez dans un instant.</string>
+    <string name="err_server">Le serveur a répondu par une erreur (code %1$d). Vérifiez l\'adresse, le nom d\'utilisateur et le mot de passe.</string>
+    <string name="err_server_m3u">Le serveur a répondu par une erreur (code %1$d). Vérifiez le lien de la playlist.</string>
     <string name="err_auth">Identifiants refusés par le fournisseur.</string>
     <string name="err_expired">Abonnement expiré ou désactivé chez le fournisseur.</string>
     <string name="err_m3u">Lien M3U illisible.</string>
@@ -80,13 +85,13 @@
     <string name="cut_title">Le flux a été interrompu</string>
     <string name="cut_body_auto">Reconnexion automatique en cours. La chaîne reprendra toute seule dès que le serveur répond.</string>
     <string name="cut_body_failed">Impossible de reprendre le flux pour l\'instant.</string>
-    <string name="cut_body_offline">La télé n\'a plus de connexion internet. La chaîne reprendra dès son retour.</string>
+    <string name="cut_body_offline">L\'appareil n\'a plus de connexion internet. La chaîne reprendra dès son retour.</string>
     <string name="cut_attempt">Essai %1$d sur %2$d · nouvel essai dans %3$d s</string>
     <string name="cut_attempt_now">Essai %1$d sur %2$d · connexion…</string>
     <string name="cut_waiting_network">En attente du réseau…</string>
     <string name="cut_retry">Réessayer maintenant</string>
     <string name="cut_change">Changer de chaîne</string>
-    <string name="cut_footnote">Si cela se répète sur toutes les chaînes, le serveur de votre fournisseur est probablement hors ligne. Vérifiez aussi la connexion internet de la télé.</string>
+    <string name="cut_footnote">Si cela se répète sur toutes les chaînes, le serveur de votre fournisseur est probablement hors ligne. Vérifiez aussi la connexion internet de l\'appareil.</string>
 
     <!-- Paramètres -->
     <string name="sec_account">Compte</string>

@@ -1,5 +1,6 @@
 package io.github.vladnacht.ipzappeur.data.xtream
 
+import io.github.vladnacht.ipzappeur.data.HttpStatusException
 import io.github.vladnacht.ipzappeur.data.model.Category
 import io.github.vladnacht.ipzappeur.data.model.Channel
 import io.github.vladnacht.ipzappeur.data.model.Playlist
@@ -189,7 +190,7 @@ class XtreamClient(private val http: OkHttpClient, private val urls: XtreamUrls)
             throw IOException("Adresse invalide", e)
         }
         http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+            if (!response.isSuccessful) throw HttpStatusException(response.code)
             read(response.body)
         }
     }

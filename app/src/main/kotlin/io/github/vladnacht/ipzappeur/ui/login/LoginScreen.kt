@@ -114,7 +114,10 @@ fun LoginScreen(vm: LoginViewModel, onDone: () -> Unit) {
                         onDone = { vm.connect(onDone) },
                     )
                 }
-                ui.error?.let { Text(stringResource(it), fontSize = 14.sp, color = IpzColors.Alert) }
+                ui.error?.let { error ->
+                    val message = if (error.code != null) stringResource(error.text, error.code) else stringResource(error.text)
+                    Text(message, fontSize = 14.sp, color = IpzColors.Alert)
+                }
                 IpzButton(
                     stringResource(if (ui.busy) R.string.connecting else R.string.connect),
                     onClick = { vm.connect(onDone) },
