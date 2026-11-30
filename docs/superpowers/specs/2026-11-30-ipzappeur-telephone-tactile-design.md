@@ -1,6 +1,6 @@
 # IPZappeur sur téléphone Android, paysage tactile : conception de la 0.2.0
 
-Date : 30 novembre 2026. Statut : en attente d'approbation.
+Date : 30 novembre 2026. Statut : approuvé par le propriétaire le 30 novembre 2026.
 Suite de `2026-11-29-ipzappeur-android-tv-design.md`, qui reste la référence pour tout ce qui n'est pas dit ici.
 
 ## 1. Intention et pourquoi
