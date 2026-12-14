@@ -1,5 +1,6 @@
 package io.github.vladnacht.ipzappeur.ui.login
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,13 +42,15 @@ import io.github.vladnacht.ipzappeur.ui.login.LoginViewModel.Tab
 import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
 
 @Composable
-fun LoginScreen(vm: LoginViewModel, onDone: () -> Unit) {
+/** [onCancel] is set when an existing account is being edited from the settings: Back and Annuler return there. */
+fun LoginScreen(vm: LoginViewModel, onDone: () -> Unit, onCancel: (() -> Unit)? = null) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val firstField = remember { FocusRequester() }
     // With a remote the first field is ready to type in. On a phone that would pop the keyboard
     // over the form before the user has read it: there, a field is focused when touched.
     val touch = LocalTouchUi.current
     LaunchedEffect(ui.tab) { if (!touch) runCatching { firstField.requestFocus() } }
+    BackHandler(enabled = onCancel != null) { onCancel?.invoke() }
 
     Column(
         Modifier.fillMaxSize().background(IpzColors.Background).safeArea().padding(horizontal = 48.dp, vertical = 24.dp),
@@ -118,18 +121,21 @@ fun LoginScreen(vm: LoginViewModel, onDone: () -> Unit) {
                     val message = if (error.code != null) stringResource(error.text, error.code) else stringResource(error.text)
                     Text(message, fontSize = 14.sp, color = IpzColors.Alert)
                 }
-                IpzButton(
-                    stringResource(if (ui.busy) R.string.connecting else R.string.connect),
-                    onClick = { vm.connect(onDone) },
-                    modifier = Modifier.fillMaxWidth(),
-                    primary = true,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (onCancel != null) IpzButton(stringResource(R.string.cancel), onCancel, Modifier.weight(1f))
+                    IpzButton(
+                        stringResource(if (ui.busy) R.string.connecting else R.string.connect),
+                        onClick = { vm.connect(onDone) },
+                        modifier = Modifier.weight(1f),
+                        primary = true,
+                    )
+                }
             }
         }
         KeyHints(
             stringResource(R.string.key_updown) to stringResource(R.string.hint_move),
             stringResource(R.string.key_ok) to stringResource(R.string.hint_ok),
-            stringResource(R.string.key_back) to stringResource(R.string.hint_back),
+            stringResource(R.string.key_back) to stringResource(if (onCancel != null) R.string.cancel else R.string.hint_back),
         )
     }
 }

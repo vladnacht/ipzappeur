@@ -34,7 +34,7 @@ import io.github.vladnacht.ipzappeur.ui.theme.IpzColors
  * the app retries by itself, then offers to retry or to pick another channel.
  */
 @Composable
-fun InterruptionCard(state: PlaybackState, onRetry: () -> Unit, onChangeChannel: () -> Unit) {
+fun InterruptionCard(state: PlaybackState, onRetry: () -> Unit, onChangeChannel: () -> Unit, onSettings: () -> Unit) {
     val reconnecting = state as? PlaybackState.Reconnecting
     val channel: Channel = when (state) {
         is PlaybackState.Reconnecting -> state.channel
@@ -46,7 +46,7 @@ fun InterruptionCard(state: PlaybackState, onRetry: () -> Unit, onChangeChannel:
 
     Box(Modifier.fillMaxSize().background(Scrim), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(480.dp).background(IpzColors.Surface, RoundedCornerShape(14.dp)).padding(28.dp),
+            Modifier.width(720.dp).background(IpzColors.Surface, RoundedCornerShape(14.dp)).padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -78,6 +78,8 @@ fun InterruptionCard(state: PlaybackState, onRetry: () -> Unit, onChangeChannel:
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 IpzButton(stringResource(R.string.cut_retry), onRetry, Modifier.weight(1f).focusRequester(retry), primary = true)
                 IpzButton(stringResource(R.string.cut_change), onChangeChannel, Modifier.weight(1f))
+                // An expired subscription or a moved server breaks every channel: the fix is in the settings.
+                IpzButton(stringResource(R.string.settings), onSettings, Modifier.weight(1f))
             }
             Text(stringResource(R.string.cut_footnote), color = IpzColors.TextMuted, fontSize = 12.sp)
         }

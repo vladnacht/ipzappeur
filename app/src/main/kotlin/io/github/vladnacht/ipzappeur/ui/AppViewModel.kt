@@ -12,6 +12,7 @@ sealed interface Screen {
     data object Login : Screen
     data object Player : Screen
     data object Settings : Screen
+    data object EditAccount : Screen
 }
 
 class AppViewModel(graph: AppGraph) : ViewModel() {

@@ -56,7 +56,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
+fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onEditAccount: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     var confirmLogout by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
@@ -79,7 +79,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                 MenuItem(stringResource(R.string.back_to_tv), onClick = onBack)
             }
             Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AccountCard(ui, accountFirst, onRefresh = vm::refresh, onLogout = { confirmLogout = true })
+                AccountCard(ui, accountFirst, onRefresh = vm::refresh, onEdit = onEditAccount, onLogout = { confirmLogout = true })
                 PlaybackCard(ui, playbackFirst, vm)
                 AboutCard()
             }
@@ -142,7 +142,7 @@ private fun Value(text: String) {
 }
 
 @Composable
-private fun AccountCard(ui: SettingsViewModel.Ui, first: FocusRequester, onRefresh: () -> Unit, onLogout: () -> Unit) {
+private fun AccountCard(ui: SettingsViewModel.Ui, first: FocusRequester, onRefresh: () -> Unit, onEdit: () -> Unit, onLogout: () -> Unit) {
     Card(stringResource(R.string.sec_account)) {
         when (val account = ui.account) {
             is Account.Xtream -> {
@@ -167,6 +167,9 @@ private fun AccountCard(ui: SettingsViewModel.Ui, first: FocusRequester, onRefre
                 stringResource(if (ui.refreshing) R.string.refreshing else R.string.refresh), onRefresh,
                 Modifier.focusRequester(first), height = 36.dp,
             )
+        }
+        SettingRow(stringResource(R.string.row_edit_account), help = stringResource(R.string.edit_account_help)) {
+            IpzButton(stringResource(R.string.edit), onEdit, height = 36.dp)
         }
         SettingRow(stringResource(R.string.row_provider)) {
             IpzButton(stringResource(R.string.logout), onLogout, outline = IpzColors.Alert, textColor = IpzColors.Alert, height = 36.dp)

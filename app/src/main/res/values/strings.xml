@@ -56,7 +56,7 @@
     <string name="quality_4k">4K</string>
     <string name="quality_hd">HD %1$dp</string>
     <string name="quality_sd">SD %1$dp</string>
-    <string name="hint_list">Liste des chaînes</string>
+    <string name="hint_list">Chaînes et paramètres</string>
     <string name="hint_zap">Zapper</string>
     <string name="hint_fav">Favori</string>
     <string name="hint_hide">Masquer la barre</string>
@@ -91,7 +91,7 @@
     <string name="cut_waiting_network">En attente du réseau…</string>
     <string name="cut_retry">Réessayer maintenant</string>
     <string name="cut_change">Changer de chaîne</string>
-    <string name="cut_footnote">Si cela se répète sur toutes les chaînes, le serveur de votre fournisseur est probablement hors ligne. Vérifiez aussi la connexion internet de l\'appareil.</string>
+    <string name="cut_footnote">Si cela se répète sur toutes les chaînes, le serveur de votre fournisseur est hors ligne, son adresse a changé ou l\'abonnement a expiré : vérifiez le compte dans les Paramètres, et la connexion internet de l\'appareil.</string>
 
     <!-- Paramètres -->
     <string name="sec_account">Compte</string>
@@ -114,6 +114,9 @@
     <string name="refresh">Actualiser</string>
     <string name="refreshing">Actualisation…</string>
     <string name="refresh_failed">Actualisation impossible. La liste actuelle est conservée.</string>
+    <string name="row_edit_account">Adresse et identifiants</string>
+    <string name="edit_account_help">Nouvelle adresse du serveur ou abonnement renouvelé : les favoris sont conservés.</string>
+    <string name="edit">Modifier</string>
     <string name="row_provider">Changer de fournisseur</string>
     <string name="logout">Se déconnecter</string>
     <string name="logout_confirm">Se déconnecter et effacer les favoris ?</string>
