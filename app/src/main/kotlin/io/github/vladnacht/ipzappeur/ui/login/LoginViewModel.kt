@@ -17,6 +17,7 @@ import io.github.vladnacht.ipzappeur.data.xtream.normalizeServerUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -45,6 +46,17 @@ class LoginViewModel(private val graph: AppGraph) : ViewModel() {
     val ui: StateFlow<Ui> = _ui
 
     fun update(change: (Ui) -> Ui) = _ui.update(change)
+
+    /** Puts the saved account in the form, so a new server address or password is a small edit, not a retype. */
+    fun fillFromSavedAccount() {
+        viewModelScope.launch {
+            _ui.value = when (val account = graph.prefs.account.first()) {
+                is Account.Xtream -> Ui(server = account.server, user = account.username, pass = account.password)
+                is Account.M3u -> Ui(tab = Tab.M3U, m3uUrl = account.url)
+                null -> Ui()
+            }
+        }
+    }
 
     fun connect(onDone: () -> Unit) {
         val form = _ui.value

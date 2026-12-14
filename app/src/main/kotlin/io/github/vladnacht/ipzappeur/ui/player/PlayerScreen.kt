@@ -131,7 +131,7 @@ fun PlayerScreen(vm: PlayerViewModel, controller: PlayerController, onSettings: 
             Overlay.ExitConfirm -> ExitConfirm(onExit = onExit, onStay = vm::stay)
             Overlay.None -> if (ui.broken) {
                 BackHandler(onBack = vm::askExit)
-                InterruptionCard(ui.playback, onRetry = vm::retryNow, onChangeChannel = vm::openList)
+                InterruptionCard(ui.playback, onRetry = vm::retryNow, onChangeChannel = vm::openList, onSettings = onSettings)
             }
         }
 

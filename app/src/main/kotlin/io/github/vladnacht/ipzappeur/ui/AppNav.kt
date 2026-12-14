@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +40,24 @@ fun AppNav(graph: AppGraph, app: AppViewModel, player: () -> PlayerViewModel, on
                     app.go(Screen.Player)
                     player().leaveSettings()
                 },
+                onEditAccount = { app.go(Screen.EditAccount) },
             )
+            Screen.EditAccount -> {
+                val vm = viewModel { LoginViewModel(graph) }
+                LaunchedEffect(Unit) { vm.fillFromSavedAccount() }
+                LoginScreen(
+                    vm,
+                    // A changed account restarts playback by itself; an unchanged one needs the stream reopened.
+                    onDone = {
+                        app.go(Screen.Player)
+                        player().leaveSettings()
+                    },
+                    onCancel = {
+                        vm.update { LoginViewModel.Ui() } // the password must not linger in the form
+                        app.go(Screen.Settings)
+                    },
+                )
+            }
         }
     }
 }
